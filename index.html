@@ -563,7 +563,6 @@ function toggleMenu(){
 const bar=$('#bar');
 function renderBar(){bar.innerHTML=BTN.map((b,i)=>`<button type="button" data-i="${i}"><small>${b.l}</small><b>${b.v()}</b></button>`).join('')}
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();press(+b.dataset.i);tick()}});
-$('#lob').addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();setMode(b.dataset.m);tick()}});
 const HINTS={particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.'};
 function setMode(m){
   MODE='particles';partGroup.visible=true;menuP.m.visible=false;menuP.hover=-1;
