@@ -345,7 +345,7 @@ function blast(H){
   for(let k=0;k<2;k++){
     let r=RINGS.find(r=>!r.b);
     if(!r){r={m:new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}))};partGroup.add(r.m);RINGS.push(r)}
-    r.b=B;r.delay=k*.07;r.m.material.color.setHex(H.col||0x19c9ff);r.m.quaternion.setFromUnitVectors(ZAX,n);r.m.visible=false;
+    r.b=B;r.t=0;r.delay=k*.07;r.m.material.color.setHex(H.col||0x19c9ff);r.m.quaternion.setFromUnitVectors(ZAX,n);r.m.visible=false;
   }
   thump(.35);
 }
@@ -353,7 +353,7 @@ const SPEED=5;
 function updateBlasts(dt){
   for(let b=BLASTS.length-1;b>=0;b--){const B=BLASTS[b];B.pf=B.f;B.t+=dt;B.f=B.t*SPEED;if(B.pf>B.range)BLASTS.splice(b,1)}
   for(const r of RINGS){
-    if(!r.b)continue;const B=r.b,f=(B.t-r.delay)*SPEED;
+    if(!r.b)continue;r.t+=dt;const B=r.b,f=(r.t-r.delay)*SPEED;
     if(f>B.range){r.b=null;r.m.visible=false;continue}
     if(f<=0){r.m.visible=false;continue}
     r.m.position.set(B.ox+B.nx*f,B.oy+B.ny*f,B.oz+B.nz*f);
@@ -371,7 +371,7 @@ const sphG=new THREE.SphereGeometry(1,14,10),cylG=new THREE.CylinderGeometry(1,1
 const hands=[0,1].map(i=>{
   const ctrl=renderer.xr.getController(i),hand=renderer.xr.getHand(i),grip=renderer.xr.getControllerGrip(i);
   scene.add(ctrl,hand,grip);
-  const hm=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.12,roughness:.35});
+  const hm=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.15,roughness:.35,transparent:true,opacity:.72});
   const jm=new THREE.InstancedMesh(sphG,hm,25),bm=new THREE.InstancedMesh(cylG,hm,BONES.length);
   /* rainbow glow shell around the hand: back faces of a bigger copy, so it reads as a glowing outline */
   const gm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.42,side:THREE.BackSide,depthWrite:false});
@@ -438,8 +438,9 @@ function updateHands(dt){hueT+=dt*.08;
       if(PM){
         const ix=Math.hypot(jp[27]-jp[0],jp[28]-jp[1],jp[29]-jp[2])/hl,gap=pd;
         /* flick: load = index curled with its tip held against the thumb */
-        const loaded=gap<.035&&ix<1.35;
-        if(loaded||H.flickLoad||curl<1.3)H.pinch=false;else if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
+        const loaded=!ELEM&&gap<.035&&ix<1.35;
+        if(ELEM){if(curl<1.05)H.pinch=false;else if(H.pinch?pd>.06:pd<.032)H.pinch=!H.pinch}
+        else if(loaded||H.flickLoad||curl<1.3)H.pinch=false;else if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
         if(H.pinch){H.pinchP.set((jp[12]+jp[27])/2,(jp[13]+jp[28])/2,(jp[14]+jp[29])/2);pinchPull(H)}
         H.cool-=dt;
         /* speed of the index tip against its own knuckle, so moving your whole hand doesn't count */
@@ -474,8 +475,8 @@ function updateHands(dt){hueT+=dt*.08;
       for(let k=0;k<25;k++){const r=jr[k]*1.05;tm.makeScale(r,r,r);tm.setPosition(jp[k*3],jp[k*3+1],jp[k*3+2]);H.jm.setMatrixAt(k,tm);
         const g=r*2.1;tm.makeScale(g,g,g);tm.setPosition(jp[k*3],jp[k*3+1],jp[k*3+2]);H.jg.setMatrixAt(k,tm);handHue(k,hueC);jc[k*3]=hueC.r;jc[k*3+1]=hueC.g;jc[k*3+2]=hueC.b}
       H.jg.instanceColor.array.set(jc);
-      for(const m of [H.jm,H.bm,H.jg,H.bg]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.visible=true}
-      H.hm.emissiveIntensity=H.pinch?.5:.12;
+      for(const m of [H.jm,H.bm]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.visible=true}
+      H.hm.emissiveIntensity=H.pinch?.45:.15;
     }else{
       H.grip.getWorldPosition(H.gp);H.grip.getWorldQuaternion(tq3);
       if(H.first){H.gpp.copy(H.gp);H.av.set(0,0,0);H.first=false}else angVel(H,tq3,dt);
@@ -1109,17 +1110,17 @@ function elDrop(o){
   /* where did it land? nucleons snap into the nucleus, electrons into the closest empty ring spot */
   const a=EL.anchor;o.slot=null;o.sp=null;
   o.gl=1;
-  if(o.k!=='e'){if(o.p.distanceTo(a)<EL.nucR+.045){o.slot='n';elRepack();tone(520+Math.random()*80,700,.09,.12);return}}
-  else{let best=null,bd=.04;for(const sp of EL.spotsE){if(sp.o)continue;spotPos(sp,tv);const d=tv.distanceTo(o.p);if(d<bd){bd=d;best=sp}}
+  if(o.k!=='e'){if(o.p.distanceTo(a)<EL.nucR+.07){o.slot='n';elRepack();tone(520+Math.random()*80,700,.09,.12);return}}
+  else{let best=null,bd=.06;for(const sp of EL.spotsE){if(sp.o)continue;spotPos(sp,tv);const d=tv.distanceTo(o.p);if(d<bd){bd=d;best=sp}}
     if(best){best.o=o;o.slot='e';o.sp=best;tone(880,1100,.08,.1);return}}
   o.v.set(0,0,0);noiseHit(.08,'highpass',1800,1.4);
 }
 function elGrab(o){if(o.slot==='e'&&o.sp){o.sp.o=null;o.sp=null}const was=o.slot;o.slot=null;if(was==='n')elRepack()}
 function elPick(p,maxD){let best=null,bd=maxD;for(const o of EL.orbs){if(o.held)continue;const d=o.p.distanceTo(p);if(d<bd){bd=d;best=o}}return best}
-function elTrayAt(p){for(const t of trays){t.g.worldToLocal(lp.copy(p));if(Math.abs(lp.x)<.085&&lp.y>-.03&&lp.y<.08&&Math.abs(lp.z)<.07)return t.k}return null}
+function elTrayAt(p){for(const t of trays){t.g.worldToLocal(lp.copy(p));if(Math.abs(lp.x)<.1&&lp.y>-.05&&lp.y<.13&&Math.abs(lp.z)<.09)return t.k}return null}
 function elTryGrab(p,holder){
   if(EL.state!=='play')return null;
-  let o=elPick(p,.03);
+  let o=elPick(p,.06);
   if(!o){const k=elTrayAt(p);if(k&&EL.orbs.length<EL_CAP){o={k,p:p.clone(),v:new THREE.Vector3(),slot:null,sp:null,ni:0,held:null};EL.orbs.push(o);tone(300,420,.06,.08)}}
   if(o){elGrab(o);o.held=holder;refP.draw()}
   return o;
@@ -1152,6 +1153,7 @@ function elUpdate(dt){
   for(const H of hands){
     if(!H.ok){if(H.elHeld){elRelease(H.elHeld);H.elHeld=null}H.elPin=false;continue}
     const pin=H.pinch;
+    if(!pin&&EL.state==='play'&&H.type==='hand'){const near=elPick(H.pinchP.set((H.jp[12]+H.jp[27])/2,(H.jp[13]+H.jp[28])/2,(H.jp[14]+H.jp[29])/2),.06);if(near)near.gl=Math.max(near.gl||0,.75)}
     if(pin&&!H.elPin){H.elHeld=elTryGrab(H.pinchP,H)}
     else if(!pin&&H.elPin&&H.elHeld){elRelease(H.elHeld);H.elHeld=null}
     if(pin&&H.elHeld)H.elHeld.p.copy(H.pinchP);
@@ -1342,7 +1344,7 @@ startP.draw=function(){
 };
 startP.press=i=>setGame(['sandbox','combat','elements'][i]);
 function showStart(){if(GAME==='elements')elExit();GAME=null;ELEM=false;$('#start').hidden=false;if(renderer.xr.isPresenting){startP.m.visible=true;startP.place=1}menuP.m.visible=false}
-function setGame(g){
+function setGame(g){BLASTS.length=0;for(const r of RINGS){r.b=null;r.m.visible=false}
   if(GAME==='elements'&&g!=='elements')elExit();
   GAME=g;COMBAT=g==='combat';ELEM=g==='elements';startP.m.visible=false;overP.m.visible=false;$('#start').hidden=true;msg('');
   combatGroup.visible=COMBAT;hud.visible=COMBAT;flash.visible=false;objGroup.visible=!COMBAT&&!ELEM&&S.objects;
