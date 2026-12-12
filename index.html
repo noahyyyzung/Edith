@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PROTONS</title>
-<meta name="claude:search" content="PROTONS is a hand-tracking VR particle sandbox for Meta Quest 3. You punch, slap, pinch-pull and flick shockwaves through thousands of colorful zero-gravity orbs that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. A particle physics toy.">
+<meta name="claude:search" content="PROTONS is a hand-tracking VR particle sandbox for Meta Quest 3. You punch, slap, pinch-pull and flick shockwaves through thousands of colorful zero-gravity orbs that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. Includes a Combat mode where you fight waves of people made of rainbow orbs with punches, palm blocks, magnet pulls and shockwaves. A particle physics toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +31,11 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
 #lob button{pointer-events:auto;width:min(340px,100%);min-height:180px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
 #lob b{font-size:30px;line-height:1.05}#lob button:first-child b{color:#3dc8ff}#lob button:nth-child(2) b{color:#ffd23a}#lob button:last-child b{color:#ff6bdf}
 #lob span{color:#d8d2e6}#lob i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:150px 16px 90px;pointer-events:none}
+#start button{pointer-events:auto;width:min(340px,100%);min-height:180px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
+#start b{font-size:30px;line-height:1.05}#start button:first-child b{color:#3dc8ff}#start button:last-child b{color:#ff4d6a}#start span{color:#d8d2e6}#start i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
+#start button:focus-visible{outline:3px solid #00b7ff;outline-offset:2px}
+[hidden]{display:none!important}
 #bot{position:fixed;inset:auto 0 0 0;padding:10px 12px 14px;pointer-events:none}
 #bar{display:flex;gap:8px;overflow-x:auto;pointer-events:auto;padding-bottom:2px}
 #bar button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;border-radius:14px;padding:8px 14px;min-height:48px;background:var(--chip);color:var(--chipInk);font:500 13px Rubik,sans-serif;cursor:pointer}
@@ -49,6 +54,10 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
   <p id="msg"></p>
 </div>
 
+<div id="start">
+  <button type="button" data-g="sandbox"><b>Sandbox</b><span>Punch, slap, pinch and flick thousands of zero-gravity orbs.</span><i>Start</i></button>
+  <button type="button" data-g="combat"><b>Combat</b><span>Fight people made of rainbow protons with your fists, magnet pull and shockwaves.</span><i>Start</i></button>
+</div>
 <div id="bot">
   <div id="bar"></div>
   <div id="hint"><span id="hintL"></span><span>made by Noah Young. · <span id="fps"></span></span></div>
@@ -132,22 +141,22 @@ objGroup.visible=S.objects;
 /* real 3D balls: one instanced sphere mesh, lit, so they have depth in both eyes */
 const ballG=new THREE.IcosahedronGeometry(1,2);
 const ballM=new THREE.MeshPhongMaterial({color:0xffffff,specular:0x666666,shininess:70});
-let N=0,R=.022,P,V,C,balls,MA,TS,MASK,cnt,idx,cellH,ci;
+let N=0,R=.022,P,V,C,balls,MA,TS,MASK,cnt,idx,cellH,ci,CAP=0,colorDirty=false;
 const hsh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&MASK;
-function sync(){for(let i=0,o=12;i<N*3;i+=3,o+=16){MA[o]=P[i];MA[o+1]=P[i+1];MA[o+2]=P[i+2]}balls.instanceMatrix.needsUpdate=true}
-function build(){
-  N=COUNTS[S.count];R=SIZES[S.size].r;
-  P=new Float32Array(N*3);V=new Float32Array(N*3);C=new Float32Array(N*3);
-  TS=1;while(TS<N*2)TS<<=1;MASK=TS-1;
-  cnt=new Int32Array(TS+1);idx=new Int32Array(N);cellH=new Int32Array(N);ci=new Int32Array(N*3);
+function sync(){for(let i=0,o=12;i<N*3;i+=3,o+=16){MA[o]=P[i];MA[o+1]=P[i+1];MA[o+2]=P[i+2]}balls.count=N;balls.instanceMatrix.needsUpdate=true;if(colorDirty){balls.instanceColor.needsUpdate=true;colorDirty=false}}
+function build(cap,n,r){
+  N=n||COUNTS[S.count];R=r||SIZES[S.size].r;CAP=Math.max(N,cap||0);
+  P=new Float32Array(CAP*3);V=new Float32Array(CAP*3);C=new Float32Array(CAP*3);
+  TS=1;while(TS<CAP*2)TS<<=1;MASK=TS-1;
+  cnt=new Int32Array(TS+1);idx=new Int32Array(CAP);cellH=new Int32Array(CAP);ci=new Int32Array(CAP*3);
   if(balls){partGroup.remove(balls);balls.dispose()}
-  balls=new THREE.InstancedMesh(N>6000?new THREE.IcosahedronGeometry(1,1):ballG,ballM,N);
+  balls=new THREE.InstancedMesh(CAP>6000?new THREE.IcosahedronGeometry(1,1):ballG,ballM,CAP);
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);balls.frustumCulled=false;
   MA=balls.instanceMatrix.array;
-  for(let i=0;i<N;i++){const o=i*16;MA.fill(0,o,o+16);MA[o]=MA[o+5]=MA[o+10]=R;MA[o+15]=1}
+  for(let i=0;i<CAP;i++){const o=i*16;MA.fill(0,o,o+16);MA[o]=MA[o+5]=MA[o+10]=R;MA[o+15]=1}
   balls.instanceColor=new THREE.InstancedBufferAttribute(C,3);
-  partGroup.add(balls);
-  shape();
+  balls.count=N;partGroup.add(balls);
+  if(!n)shape();
 }
 function metric(k,x,y,z){
   switch(k){
@@ -211,7 +220,7 @@ function addSeg(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
 const ATT=[],BLASTS=[];
 let gatherT=0,hitE=0;
 function step(dt){
-  const m=MODES[S.mode],damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
+  const m=COMBAT?CM:MODES[S.mode],damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
   for(let i=0;i<N*3;i+=3){
     let vx=V[i]*damp,vy=V[i+1]*damp,vz=V[i+2]*damp;
     const sp=vx*vx+vy*vy+vz*vz;if(sp>196){const f=14/Math.sqrt(sp);vx*=f;vy*=f;vz*=f}
@@ -249,7 +258,7 @@ function step(dt){
     }
     P[i3]=px;P[i3+1]=py;P[i3+2]=pz;
   }
-  const objs=S.objects,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
+  const objs=S.objects&&!COMBAT,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
   for(let i=0;i<N;i++){
     const i3=i*3;let px=P[i3],py=P[i3+1],pz=P[i3+2],vx=V[i3],vy=V[i3+1],vz=V[i3+2];
     if(gath){vx+=(gx-px)*4*dt;vy+=(gy-py)*4*dt;vz+=(gz-pz)*4*dt;const f=1-2.5*dt;vx*=f;vy*=f;vz*=f}
@@ -495,7 +504,7 @@ function placePanel(p,dist,side,dy){
 }
 const lp=new THREE.Vector3();
 function pokePanels(){
-  for(const p of [menuP]){
+  for(const p of [menuP,overP,startP]){
     if(!p.m.visible)continue;
     const ph=p.W*p.c.height/p.c.width,key=p===menuP?'am':'al';let h=-1;
     for(const H of hands){if(!H.ok)continue;
@@ -521,8 +530,327 @@ const PBTN=[
   {l:'Objects',v:()=>S.objects?'On':'Off',a:()=>{S.objects=!S.objects;objGroup.visible=S.objects}},
   {l:'Pull in',v:()=>'Gather',a:()=>{gatherT=1.6}},
   {l:'Blast',v:()=>'Explode',a:explode},
-  {l:'Rebuild',v:()=>'Reset',a:()=>shape()}];
+  {l:'Rebuild',v:()=>'Reset',a:()=>shape()},
+  {l:'Game mode',v:()=>'Sandbox',a:()=>setGame('combat')}];
+const CBTN=[
+  {l:'Game mode',v:()=>'Combat',a:()=>setGame('sandbox')},
+  {l:'Fight',v:()=>'Restart',a:startCombat},
+  {l:'Menu',v:()=>'Start screen',a:showStart}];
 function press(i){const b=BTN[i];if(!b)return;b.a();save();if(MODE!=='lobby')menuP.draw();renderBar()}
+
+/* ===================== COMBAT MODE ===================== */
+let COMBAT=false,GAME=null;
+const CM={n:'Combat',damp:.7,coh:0,e:.6,pe:.35};
+const combatGroup=new THREE.Group();combatGroup.visible=false;scene.add(combatGroup);
+const FLOAT_N=1200,FREE_CAP=4800;
+let N0=0;/* first index of orbs knocked off fighters (the floating orbs come before it) */
+function buildCombat(){
+  build(FREE_CAP,FLOAT_N,.022);N0=N;
+  for(let i=0;i<N;i++){let x,y,z;do{x=(Math.random()*2-1)*2.7;y=.3+Math.random()*2.6;z=(Math.random()*2-1)*2.7}while(Math.hypot(x,y-1.4,z)<1.1);
+    P[i*3]=x;P[i*3+1]=y;P[i*3+2]=z;V[i*3]=(Math.random()-.5)*.1;V[i*3+1]=(Math.random()-.5)*.1;V[i*3+2]=(Math.random()-.5)*.1}
+  colorize();sync();
+}
+const fcol=new THREE.Color();
+function spawnFree(x,y,z,vx,vy,vz,r,g,b){
+  let i;if(N<CAP)i=N++;else i=N0+((Math.random()*(CAP-N0))|0);
+  const o=i*3;P[o]=x;P[o+1]=y;P[o+2]=z;V[o]=vx;V[o+1]=vy;V[o+2]=vz;C[o]=r;C[o+1]=g;C[o+2]=b;colorDirty=true;
+}
+
+/* --- body template: which part each orb rides on, and where --- */
+const PARTS=[ /* [type, jointA, jointB, rx, rz, count] joints index the J array below */
+  ['cap',0,1,.16,.11,80],['sph',2,2,.11,.11,34],
+  ['cap',3,4,.055,.055,14],['cap',4,5,.045,.045,12],['sph',5,5,.05,.05,9],
+  ['cap',6,7,.055,.055,14],['cap',7,8,.045,.045,12],['sph',8,8,.05,.05,9],
+  ['cap',9,10,.075,.075,18],['cap',10,11,.055,.055,15],['cap',11,12,.04,.04,7],
+  ['cap',13,14,.075,.075,18],['cap',14,15,.055,.055,15],['cap',15,16,.04,.04,7]];
+/* joints: 0 pelvis 1 neck 2 head 3 shL 4 elL 5 haL 6 shR 7 elR 8 haR 9 hipL 10 knL 11 anL 12 toeL 13 hipR 14 knR 15 anR 16 toeR */
+const FIST=[4,7];/* part index of each fist (left, right) */
+const TPL=[];
+PARTS.forEach((p,pi)=>{for(let k=0;k<p[5];k++){
+  if(p[0]==='cap'){let u=(k+Math.random())/p[5];const th=Math.random()*Math.PI*2,rr=.72+.28*Math.random();
+    let rx=p[3],rz=p[4];if(pi===0){const w=.82+.28*Math.sin(Math.min(1,u*1.15)*Math.PI*.9);rx*=w;rz*=w}
+    TPL.push({p:pi,u,a:Math.cos(th)*rx*rr,b:Math.sin(th)*rz*rr})}
+  else{const v=new THREE.Vector3().randomDirection().multiplyScalar(p[3]*(.7+.3*Math.random()));TPL.push({p:pi,u:0,a:v.x,b:v.z,c:v.y})}}});
+const OPF=TPL.length,FMAX=6,FR=.021;
+const fP=new Float32Array(FMAX*OPF*3),fV=new Float32Array(FMAX*OPF*3),fA=new Uint8Array(FMAX*OPF),fCol=new Float32Array(FMAX*OPF*3),fDel=new Float32Array(FMAX*OPF);
+const fMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),ballM,FMAX*OPF);
+fMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);fMesh.frustumCulled=false;
+fMesh.instanceColor=new THREE.InstancedBufferAttribute(fCol,3);fMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);combatGroup.add(fMesh);
+{const MA2=fMesh.instanceMatrix.array;for(let i=0;i<FMAX*OPF;i++){MA2.fill(0,i*16,i*16+16);MA2[i*16+15]=1}}
+const FIG=[];
+for(let k=0;k<FMAX;k++){const J=[];for(let j=0;j<17;j++)J.push(new THREE.Vector3());
+  FIG.push({k,base:k*OPF,alive:false,J,Jp:J.map(v=>v.clone()),pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,state:'spawn',t:0,hp:100,left:OPF,
+    phase:0,side:1,cd:1.5,spawnT:0,hue:0,HT:[new THREE.Vector3(-.14,1.42,.22),new THREE.Vector3(.14,1.42,.22)],FT:[new THREE.Vector3(-.14,.07,.12),new THREE.Vector3(.14,.07,-.12)],
+    ph:.93,tw:0,lean:0,glow:[0,0],hitDone:false,stag:0,hurt:0})}
+
+/* --- player state, score, waves --- */
+let score=0,health=100,regenWait=0,defeats=0,wave=1,spawnT=1.5,over=false,flashT=0,hudDirty=true,wallDirty=true;
+const headW=new THREE.Vector3();
+function playerHead(){if(renderer.xr.isPresenting)renderer.xr.getCamera().getWorldPosition(headW);else headW.copy(camera.position);return headW}
+
+/* score and health float in your view */
+scene.add(camera);
+const hudC=document.createElement('canvas');hudC.width=1024;hudC.height=200;const hudT=new THREE.CanvasTexture(hudC);
+const hud=new THREE.Mesh(new THREE.PlaneGeometry(.26,.051),new THREE.MeshBasicMaterial({map:hudT,transparent:true,depthTest:false,depthWrite:false}));
+hud.renderOrder=999;hud.position.set(0,.13,-.55);hud.visible=false;camera.add(hud);
+const flash=new THREE.Mesh(new THREE.SphereGeometry(.25,16,10),new THREE.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:0,side:THREE.BackSide,depthTest:false,depthWrite:false}));
+flash.renderOrder=998;flash.visible=false;camera.add(flash);
+function drawHud(){
+  const x=hudC.getContext('2d');x.clearRect(0,0,1024,200);
+  rr(x,4,4,1016,192,60);x.fillStyle='rgba(23,19,31,.78)';x.fill();
+  x.textBaseline='middle';x.font='800 92px Rubik,sans-serif';x.fillStyle='#ffd23a';x.fillText(String(score),48,104);
+  x.font='600 40px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.fillText('SCORE',48,40);
+  const bx=520,bw=450,f=Math.max(0,health)/100;rr(x,bx,70,bw,64,32);x.fillStyle='#3a3150';x.fill();
+  if(f>0){rr(x,bx,70,Math.max(64,bw*f),64,32);x.fillStyle=f>.5?'#5be26f':f>.25?'#ffd23a':'#ff4d6a';x.fill()}
+  x.fillStyle='#a9a2bb';x.font='600 40px Rubik,sans-serif';x.fillText('HEALTH',bx,40);
+  hudT.needsUpdate=true;hudDirty=false;
+}
+/* wave counter on the front wall */
+const wallC=document.createElement('canvas');wallC.width=1024;wallC.height=400;const wallT=new THREE.CanvasTexture(wallC);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.86),new THREE.MeshBasicMaterial({map:wallT,transparent:true}));
+wall.position.set(0,2.25,-ROOM.z+.01);combatGroup.add(wall);
+function drawWall(){
+  const x=wallC.getContext('2d');x.clearRect(0,0,1024,400);
+  rainbowTitle(x,'WAVE '+wave,60,170,200);
+  x.font='600 56px Rubik,sans-serif';x.fillStyle='#4a4458';x.textBaseline='middle';x.fillText('Defeated '+defeats,66,330);
+  wallT.needsUpdate=true;wallDirty=false;
+}
+/* game over panel */
+const overP=makePanel(1024,520,.62);
+overP.draw=function(){
+  const x=this.x;x.clearRect(0,0,1024,520);rr(x,0,0,1024,520,44);x.fillStyle='#17131f';x.fill();
+  rainbowTitle(x,'GAME OVER',44,90,96);
+  x.font='600 44px Rubik,sans-serif';x.fillStyle='#d8d2e6';x.textBaseline='middle';x.fillText('Score '+score+'   ·   Wave '+wave,48,190);
+  const B=[{t:'Restart',c:'#5be26f'},{t:'Sandbox',c:'#3dc8ff'}];
+  this.rects=B.map((b,i)=>{const X=44+i*480,Y=260,w=456,h=200;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
+    x.fillStyle=b.c;x.font='700 64px Rubik,sans-serif';x.fillText(b.t,X+40,Y+100);return{x:X,y:Y,w,h}});
+  this.t.needsUpdate=true;
+};
+overP.press=i=>{i?setGame('sandbox'):startCombat()};
+
+function startCombat(){
+  score=0;health=100;regenWait=0;defeats=0;wave=1;spawnT=1.2;over=false;flashT=0;
+  FIG.forEach(f=>{f.alive=false});fA.fill(0);
+  buildCombat();overP.m.visible=false;hudDirty=wallDirty=true;
+}
+function gameOver(){
+  over=true;thump(1);FIG.forEach(f=>{if(f.alive)burst(f,1.5)});
+  if(renderer.xr.isPresenting)placePanel(overP,.7,0,-.15);else{overP.m.visible=false;msg('Game over! Score '+score+', wave '+wave+'. Press Restart in the bar below.')}
+  overP.m.visible=renderer.xr.isPresenting;overP.draw();renderBar();
+}
+
+/* --- spawning: a fighter rises out of the floor --- */
+function spawnFighter(){
+  const f=FIG.find(f=>!f.alive);if(!f)return;const h=playerHead();
+  for(let tries=0;tries<20;tries++){const a=Math.random()*Math.PI*2,r=1.6+Math.random()*.7;f.pos.set(h.x+Math.cos(a)*r,0,h.z+Math.sin(a)*r);
+    if(Math.abs(f.pos.x)<ROOM.x-.4&&Math.abs(f.pos.z)<ROOM.z-.4)break}
+  f.pos.x=Math.max(-ROOM.x+.4,Math.min(ROOM.x-.4,f.pos.x));f.pos.z=Math.max(-ROOM.z+.4,Math.min(ROOM.z-.4,f.pos.z));
+  f.alive=true;f.state='spawn';f.t=0;f.spawnT=0;f.hp=100;f.left=OPF;f.vel.set(0,0,0);f.cd=1.2+Math.random();f.stag=0;f.hurt=0;
+  f.yaw=Math.atan2(h.x-f.pos.x,h.z-f.pos.z);f.hue=Math.random();f.ph=.93;f.tw=0;f.lean=0;
+  f.HT[0].set(-.14,1.42,.22);f.HT[1].set(.14,1.42,.22);f.FT[0].set(-.14,.07,.12);f.FT[1].set(.14,.07,-.12);
+  poseFighter(f,0);
+  for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;fA[g]=1;fDel[g]=Math.random()*.9;
+    fP[o]=f.pos.x+(Math.random()-.5)*.8;fP[o+1]=.01;fP[o+2]=f.pos.z+(Math.random()-.5)*.8;fV[o]=fV[o+1]=fV[o+2]=0;
+    const y=TPLy(i);fcol.setHSL((f.hue+y*.55)%1,1,.56);fCol[o]=fcol.r;fCol[o+1]=fcol.g;fCol[o+2]=fcol.b}
+  tone(180,520,.5,.12,'triangle');
+}
+function TPLy(i){const p=TPL[i].p;return p===1?1:p===0?.55+TPL[i].u*.35:p<=7?.75:.15+(p%3===0?.25:.1)}
+
+/* --- skeleton: targets in the fighter's own space, solved with two-bone IK --- */
+const fF=new THREE.Vector3(),fRt=new THREE.Vector3(),tA=new THREE.Vector3(),tB=new THREE.Vector3(),tPole=new THREE.Vector3(),tD=new THREE.Vector3();
+function toW(f,x,y,z,out){fF.set(Math.sin(f.yaw),0,Math.cos(f.yaw));fRt.set(Math.cos(f.yaw),0,-Math.sin(f.yaw));
+  return out.copy(f.pos).addScaledVector(fRt,x).addScaledVector(fF,z).setY(f.pos.y+y)}
+function ik(A,T,l1,l2,pole,M,Tout){
+  tD.subVectors(T,A);let d=tD.length();d=Math.max(.02,Math.min(l1+l2-.001,d));tD.normalize();
+  const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
+  tPole.copy(pole).addScaledVector(tD,-pole.dot(tD)).normalize();
+  M.copy(A).addScaledVector(tD,a).addScaledVector(tPole,h);Tout.copy(A).addScaledVector(tD,d);
+}
+const lp1=new THREE.Vector3(),lp2=new THREE.Vector3(),pW=new THREE.Vector3();
+function poseFighter(f,dt){
+  const J=f.J;for(let j=0;j<17;j++)f.Jp[j].copy(J[j]);
+  const c=Math.cos(f.tw),s=Math.sin(f.tw),rot=(x,z)=>[x*c+z*s,-x*s+z*c];
+  toW(f,0,f.ph,f.lean*.1,J[0]);
+  let [nx,nz]=rot(0,f.lean*.5);toW(f,nx,f.ph+.5,nz,J[1]);
+  [nx,nz]=rot(0,f.lean*.66+.02);toW(f,nx,f.ph+.66,nz,J[2]);
+  for(const sd of[-1,1]){const si=sd<0?0:1,sh=J[si?6:3],el=J[si?7:4],ha=J[si?8:5];
+    let [sx,sz]=rot(sd*.19,f.lean*.45);toW(f,sx,f.ph+.45,sz,sh);
+    const H=f.HT[si];toW(f,H.x,H.y,H.z,lp1);
+    fRt.set(Math.cos(f.yaw),0,-Math.sin(f.yaw));pW.set(0,-1,0).addScaledVector(fRt,sd*.7).addScaledVector(fF,-.5);
+    ik(sh,lp1,.29,.28,pW,el,ha);
+    const hip=J[si?13:9],kn=J[si?14:10],an=J[si?15:11],toe=J[si?16:12];
+    [sx,sz]=rot(sd*.1,0);toW(f,sx*.4+sd*.06,f.ph-.04,sz*.4,hip);
+    const Ft=f.FT[si];toW(f,Ft.x,Ft.y,Ft.z,lp2);pW.copy(fF).addScaledVector(fRt,sd*.15);
+    ik(hip,lp2,.45,.44,pW,kn,an);toe.copy(an).addScaledVector(fF,.13).setY(Math.max(.02,an.y-.04));
+  }
+}
+const lt=new THREE.Vector3();
+function ease(cur,x,y,z,rate,dt){const k=1-Math.exp(-rate*dt);cur.x+=(x-cur.x)*k;cur.y+=(y-cur.y)*k;cur.z+=(z-cur.z)*k}
+function toLocal(f,w,out){const dx=w.x-f.pos.x,dz=w.z-f.pos.z;return out.set(dx*Math.cos(f.yaw)-dz*Math.sin(f.yaw),w.y-f.pos.y,dx*Math.sin(f.yaw)+dz*Math.cos(f.yaw))}
+function clampReach(out,ox,oy,oz,len){const dx=out.x-ox,dy=out.y-oy,dz=out.z-oz,l=Math.hypot(dx,dy,dz);if(l>len){const k=len/l;out.set(ox+dx*k,oy+dy*k,oz+dz*k)}}
+const SPD=()=>.85*(1+wave*.04);
+function fighterAI(f,dt,h){
+  f.t+=dt;f.cd-=dt;
+  const dx=h.x-f.pos.x,dz=h.z-f.pos.z,dist=Math.hypot(dx,dz),want=Math.atan2(dx,dz);
+  let dy=want-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*(f.state==='spawn'?2:7));
+  /* knockback slides; keep out of your body and away from each other */
+  f.pos.addScaledVector(f.vel,dt);f.vel.multiplyScalar(Math.exp(-4*dt));
+  if(dist<.5&&dist>1e-4){f.pos.x-=dx/dist*(.5-dist);f.pos.z-=dz/dist*(.5-dist)}
+  for(const o of FIG){if(o===f||!o.alive)continue;const ex=f.pos.x-o.pos.x,ez=f.pos.z-o.pos.z,d=Math.hypot(ex,ez);if(d<.55&&d>1e-4){f.pos.x+=ex/d*(.55-d)*.5;f.pos.z+=ez/d*(.55-d)*.5}}
+  f.pos.x=Math.max(-ROOM.x+.35,Math.min(ROOM.x-.35,f.pos.x));f.pos.z=Math.max(-ROOM.z+.35,Math.min(ROOM.z-.35,f.pos.z));
+  const G0=[-.14,1.42,.22],stF=[[-.14,.07,.12],[.14,.07,-.12]];
+  let st=f.state;
+  if(st==='spawn'){f.spawnT+=dt;ease(f.HT[0],-.14,1.42,.22,10,dt);ease(f.HT[1],.14,1.42,.22,10,dt);if(f.spawnT>1.5){f.state='idle';f.t=0}}
+  else if(st==='stagger'){f.lean+=(-.35-f.lean)*Math.min(1,dt*12);ease(f.HT[0],-.36,1.2,-.05,14,dt);ease(f.HT[1],.36,1.2,-.05,14,dt);f.tw*=1-Math.min(1,dt*6);
+    if(f.t>.55){f.state='idle';f.t=0}}
+  else if(st==='punch'){const sd=f.side,si=sd<0?0:1,H=f.HT[si],o=f.HT[1-si];
+    if(f.t<.2){ease(H,sd*.2,1.38,.04,16,dt);f.tw+=(sd*.28-f.tw)*Math.min(1,dt*14);f.glow[si]=f.t/.2}
+    else if(f.t<.36){toLocal(f,h,lt);lt.y-=.04;const sx=sd*.19*Math.cos(f.tw),sz=0;clampReach(lt,sx,f.ph+.45,sz,.6);
+      ease(H,lt.x,lt.y,lt.z,42,dt);f.tw+=(-sd*.45-f.tw)*Math.min(1,dt*30);f.lean+=(.14-f.lean)*Math.min(1,dt*20);f.glow[si]=1;
+      if(f.t>.3&&!f.hitDone){f.hitDone=true;strikeCheck(f,FIST[si],9)}}
+    else{ease(H,sd*.14,1.42,.22,12,dt);f.glow[si]=0;if(f.t>.66){f.state='idle';f.t=0}}
+    ease(o,-sd*.14,1.44,.2,12,dt);}
+  else if(st==='kick'){const F=f.FT[1];
+    if(f.t<.24){ease(F,.08,.55,.18,16,dt);f.lean+=(-.1-f.lean)*Math.min(1,dt*10)}
+    else if(f.t<.4){toLocal(f,h,lt);lt.y-=.62;clampReach(lt,.1,f.ph-.04,0,.86);ease(F,lt.x,lt.y,lt.z,40,dt);f.lean+=(-.2-f.lean)*Math.min(1,dt*16);
+      if(f.t>.36&&!f.hitDone){f.hitDone=true;strikeCheck(f,13,13)}}
+    else{ease(F,.14,.07,-.12,12,dt);if(f.t>.75){f.state='idle';f.t=0}}
+    ease(f.HT[0],-.15,1.45,.18,12,dt);ease(f.HT[1],.15,1.45,.18,12,dt);}
+  else{/* idle: walk in or bounce in guard, then attack */
+    const walking=dist>.82;
+    if(walking){const sp=SPD();f.pos.x+=dx/dist*sp*dt;f.pos.z+=dz/dist*sp*dt;f.phase+=dt*sp*7.5}
+    for(let si=0;si<2;si++){const sd=si?1:-1;
+      if(walking){const ph=f.phase+(si?Math.PI:0);ease(f.FT[si],sd*.12,.07+.08*Math.max(0,Math.cos(ph)),.22*Math.sin(ph),20,dt)}
+      else ease(f.FT[si],stF[si][0],stF[si][1],stF[si][2],10,dt);
+      ease(f.HT[si],sd*.14+(walking?.02*Math.sin(f.phase+si*3):0),1.42+.015*Math.sin(f.t*6+si),.22,12,dt);f.glow[si]=0}
+    f.tw+=(0-f.tw)*Math.min(1,dt*8);f.lean+=((walking?.08:.04)-f.lean)*Math.min(1,dt*8);
+    if(!walking&&f.cd<=0&&!over){f.state=Math.random()<.7?'punch':'kick';f.side=Math.random()<.5?-1:1;f.t=0;f.hitDone=false;f.cd=(1.6+Math.random()*1.1)*Math.max(.45,1-wave*.05)}
+  }
+  f.ph=.93+(f.state==='idle'&&dist<=.82?.015*Math.sin(f.t*6):0)+(f.state==='idle'&&dist>.82?.025*Math.abs(Math.sin(f.phase)):0);
+  if(f.state!=='punch'){f.glow[0]*=.8;f.glow[1]*=.8}
+  if(f.state!=='stagger')f.stag=Math.max(0,f.stag-dt*12);
+}
+/* the moment a punch or kick lands: blocked if one of your palms is in the way */
+function strikeCheck(f,part,dmg){
+  const p=PARTS[part],hit=f.J[p[0]==='sph'?p[1]:p[2]],h=playerHead();
+  if(hit.distanceTo(h)>(part===13?.75:.32))return;
+  for(const H of hands){if(!H.ok)continue;const palm=H.type==='hand'?lp1.set((H.jp[0]+H.jp[30])/2,(H.jp[1]+H.jp[31])/2,(H.jp[2]+H.jp[32])/2):H.gp;
+    if(palm.distanceTo(hit)<.16){score+=20;hudDirty=true;thump(.6);tone(900,500,.06,.12,'square');
+      tD.subVectors(f.pos,h).setY(0).normalize();f.vel.addScaledVector(tD,1.6);f.state='stagger';f.t=0;return}}
+  health-=dmg;regenWait=3;flashT=1;hudDirty=true;tone(160,70,.25,.35);noiseHit(.5,'lowpass',500,.5);
+  if(health<=0&&!over){health=0;gameOver()}
+}
+function detach(f,i,vx,vy,vz,pts){
+  const g=f.base+i,o=g*3;if(!fA[g])return;fA[g]=0;f.left--;
+  spawnFree(fP[o],fP[o+1],fP[o+2],vx,vy,vz,fCol[o],fCol[o+1],fCol[o+2]);
+  f.hp-=.7;if(pts){score+=pts;hudDirty=true}
+}
+function burst(f,pw){
+  for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;
+    const ex=fP[o]-f.pos.x,ey=fP[o+1]-1,ez=fP[o+2]-f.pos.z,l=Math.hypot(ex,ey,ez)||1,s=(1.5+Math.random()*2.5)*pw;
+    detach(f,i,ex/l*s,ey/l*s+.5,ez/l*s,0)}
+  f.alive=false;
+}
+function defeat(f){score+=150*wave;defeats++;const w=1+Math.floor(defeats/4);if(w!==wave){wave=w;wallDirty=true}else wallDirty=true;hudDirty=true;burst(f,1);thump(1);tone(300,900,.25,.18,'triangle')}
+
+/* --- every frame --- */
+const MTMP=new THREE.Matrix4(),VS=new THREE.Vector3(),QI=new THREE.Quaternion();
+let nHandSeg=0;
+function combatUpdate(dt){
+  const h=playerHead();
+  if(!over){
+    spawnT-=dt;const alive=FIG.filter(f=>f.alive).length,maxA=Math.min(FMAX,1+Math.floor(wave/2));
+    if(spawnT<=0&&alive<maxA){spawnFighter();spawnT=Math.max(1.4,4.6-wave*.32)}
+    regenWait-=dt;if(regenWait<=0&&health<100){health=Math.min(100,health+6*dt);hudDirty=true}
+  }
+  const MA2=fMesh.instanceMatrix.array;
+  for(const f of FIG){
+    if(!f.alive){continue}
+    if(!over)fighterAI(f,dt,h);
+    poseFighter(f,dt);
+    /* part frames */
+    const J=f.J;fRt.set(Math.cos(f.yaw),0,-Math.sin(f.yaw));fF.set(Math.sin(f.yaw),0,Math.cos(f.yaw));
+    const FRM=[];
+    for(const p of PARTS){const A=J[p[1]],B=J[p[2]];
+      if(p[0]==='sph'){FRM.push([A,fRt,UP,fF,0]);continue}
+      const y=new THREE.Vector3().subVectors(B,A),len=y.length()||1e-4;y.divideScalar(len);
+      const x=fRt.clone().addScaledVector(y,-fRt.dot(y));if(x.lengthSq()<1e-6)x.copy(fF);x.normalize();const z=new THREE.Vector3().crossVectors(x,y);FRM.push([A,x,y,z,len])}
+    const forming=f.state==='spawn';
+    /* orbs follow their spot on the body with a soft spring, so the fighter wobbles like it's made of particles */
+    for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;
+      if(!fA[g]){MA2[g*16]=MA2[g*16+5]=MA2[g*16+10]=0;continue}
+      const T=TPL[i],F=FRM[T.p];let tx,ty,tz;
+      if(F[4]===0){tx=F[0].x+fRt.x*T.a+fF.x*T.b;ty=F[0].y+T.c;tz=F[0].z+fRt.z*T.a+fF.z*T.b}
+      else{const u=T.u*F[4];tx=F[0].x+F[2].x*u+F[1].x*T.a+F[3].x*T.b;ty=F[0].y+F[2].y*u+F[1].y*T.a+F[3].y*T.b;tz=F[0].z+F[2].z*u+F[1].z*T.a+F[3].z*T.b}
+      if(forming){/* rising out of the floor in a swirl */
+        const k=Math.min(1,Math.max(0,(f.spawnT-fDel[g])/.55));if(k<=0){fP[o+1]=.01}
+        const e=k*k*(3-2*k),sw=(1-e)*.25,a=f.spawnT*6+i;
+        fP[o]+=(tx+Math.cos(a)*sw-fP[o])*Math.min(1,e*.5+dt*3*e);fP[o+1]+=(ty*e+.01*(1-e)-fP[o+1])*Math.min(1,e*.6+dt*3*e);fP[o+2]+=(tz+Math.sin(a)*sw-fP[o+2])*Math.min(1,e*.5+dt*3*e);
+      }else{
+        fV[o]+=((tx-fP[o])*700-fV[o]*42)*dt;fV[o+1]+=((ty-fP[o+1])*700-fV[o+1]*42)*dt;fV[o+2]+=((tz-fP[o+2])*700-fV[o+2]*42)*dt;
+        fP[o]+=fV[o]*dt;fP[o+1]+=fV[o+1]*dt;fP[o+2]+=fV[o+2]*dt;
+      }
+      const gl=(T.p===FIST[0]?f.glow[0]:T.p===FIST[1]?f.glow[1]:0);
+      const m=g*16;MA2[m]=MA2[m+5]=MA2[m+10]=FR*(1+gl*.35);MA2[m+12]=fP[o];MA2[m+13]=fP[o+1];MA2[m+14]=fP[o+2];
+      if(gl>.01){const base=fcol.setHSL((f.hue+TPLy(i)*.55)%1,1,.56);fCol[o]=base.r+(1-base.r)*gl;fCol[o+1]=base.g+(1-base.g)*gl;fCol[o+2]=base.b+(1-base.b)*gl}
+    }
+    if(forming||over)continue;
+    /* your hands knock orbs off (fast hits) or just squish them (slow touches) */
+    let hitPow=0;
+    if(nHandSeg)for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;const px=fP[o],py=fP[o+1],pz=fP[o+2];
+      if(px<BB[0]||py<BB[1]||pz<BB[2]||px>BB[3]||py>BB[4]||pz>BB[5])continue;
+      for(let s=0;s<nHandSeg;s++){const q=s*13,ax=SEG[q],ay=SEG[q+1],az=SEG[q+2],abx=SEG[q+3]-ax,aby=SEG[q+4]-ay,abz=SEG[q+5]-az,L2=abx*abx+aby*aby+abz*abz;
+        let t=L2>1e-9?((px-ax)*abx+(py-ay)*aby+(pz-az)*abz)/L2:0;t=t<0?0:t>1?1:t;
+        const cx=ax+abx*t,cy=ay+aby*t,cz=az+abz*t,ex=px-cx,ey=py-cy,ez=pz-cz,dd=ex*ex+ey*ey+ez*ez,rr=SEG[q+12]+FR;if(dd>=rr*rr)continue;
+        const wx=SEG[q+6]+(SEG[q+9]-SEG[q+6])*t,wy=SEG[q+7]+(SEG[q+10]-SEG[q+7])*t,wz=SEG[q+8]+(SEG[q+11]-SEG[q+8])*t,sp=Math.hypot(wx,wy,wz);
+        if(sp>1.1){detach(f,i,wx*1.3+(Math.random()-.5),wy*1.3+(Math.random()-.5),wz*1.3+(Math.random()-.5),5);hitPow+=sp;
+          tD.set(wx,0,wz);f.vel.addScaledVector(tD,.012)}
+        else{const d=Math.sqrt(dd)||1e-4;fP[o]=cx+ex/d*rr;fP[o+1]=cy+ey/d*rr;fP[o+2]=cz+ez/d*rr;fV[o]+=wx*.5;fV[o+1]+=wy*.5;fV[o+2]+=wz*.5}
+        break}}
+    if(hitPow>0){f.hp-=hitPow*.9;f.stag+=hitPow;thump(Math.min(1,hitPow/15));if(f.stag>8&&f.state!=='stagger'){f.state='stagger';f.t=0;f.hitDone=true}}
+    /* shockwaves blast orbs off */
+    for(const B of BLASTS){
+      for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;const ex=fP[o]-B.ox,ey=fP[o+1]-B.oy,ez=fP[o+2]-B.oz,dd=ex*ex+ey*ey+ez*ez;
+        if(dd>=B.f*B.f||dd<B.pf*B.pf)continue;const d=Math.sqrt(dd),c=(ex*B.nx+ey*B.ny+ez*B.nz)/d;if(c<.55)continue;
+        const s=2.5+Math.random()*2;detach(f,i,B.nx*s+ex/d,B.ny*s+ey/d,B.nz*s+ez/d,5);f.vel.x+=B.nx*.06;f.vel.z+=B.nz*.06;f.stag+=1.5}
+      if(f.stag>8&&f.state!=='stagger'){f.state='stagger';f.t=0;f.hitDone=true}}
+    /* magnet: a pinch rips orbs off nearby fighters */
+    for(const A of ATT){for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;const ex=A.x-fP[o],ey=A.y-fP[o+1],ez=A.z-fP[o+2],d=Math.hypot(ex,ey,ez);
+      if(d<.5&&Math.random()<dt*3.2*(1-d/.5)){detach(f,i,ex/d*1.6,ey/d*1.6,ez/d*1.6,3)}}}
+    if(f.hp<=0||f.left<OPF*.38)defeat(f);
+  }
+  fMesh.instanceMatrix.needsUpdate=true;fMesh.instanceColor.needsUpdate=true;
+  /* fighters' bodies push the floating orbs around */
+  for(const f of FIG){if(!f.alive||f.state==='spawn')continue;const J=f.J,v=f.vel;
+    const segJ=(a,b,r)=>{const A=J[a],B=J[b],pa=f.Jp[a],pb=f.Jp[b],k=1/Math.max(dt,1e-3);addSeg(A.x,A.y,A.z,B.x,B.y,B.z,(A.x-pa.x)*k,(A.y-pa.y)*k,(A.z-pa.z)*k,(B.x-pb.x)*k,(B.y-pb.y)*k,(B.z-pb.z)*k,r)};
+    segJ(0,1,.15);segJ(2,2,.11);segJ(3,4,.05);segJ(4,5,.05);segJ(6,7,.05);segJ(7,8,.05);segJ(9,10,.07);segJ(10,11,.055);segJ(13,14,.07);segJ(14,15,.055)}
+  /* screen flash when you're hit */
+  if(flashT>0){flashT=Math.max(0,flashT-dt*2.2);flash.visible=true;flash.material.opacity=flashT*.45}else flash.visible=false;
+  if(hudDirty)drawHud();if(wallDirty)drawWall();
+}
+
+/* start screen */
+const startP=makePanel(1024,600,.8);
+startP.draw=function(){
+  const x=this.x;x.clearRect(0,0,1024,600);rr(x,0,0,1024,600,44);x.fillStyle='#17131f';x.fill();
+  rainbowTitle(x,'PROTONS',40,84,96);
+  x.font='500 28px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.fillText('Poke a game mode to start',44,156);
+  const cards=[{t:'Sandbox',d:['Punch, pinch and flick','zero-gravity orbs'],c:'#3dc8ff'},{t:'Combat',d:['Fight people made','of protons'],c:'#ff4d6a'}];
+  this.rects=cards.map((k,i)=>{const X=40+i*482,Y=196,w=462,h=324;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
+    x.fillStyle=k.c;x.font='700 54px Rubik,sans-serif';x.fillText(k.t,X+30,Y+70);
+    x.fillStyle='#d8d2e6';x.font='500 30px Rubik,sans-serif';k.d.forEach((l,j)=>x.fillText(l,X+30,Y+150+j*42));
+    x.fillStyle='#ffd23a';x.font='700 32px Rubik,sans-serif';x.fillText('Start',X+30,Y+282);return{x:X,y:Y,w,h}});
+  x.font='500 24px Rubik,sans-serif';x.fillStyle='#8f88a3';x.fillText('made by Noah Young.',44,570);
+  this.t.needsUpdate=true;
+};
+startP.press=i=>setGame(i?'combat':'sandbox');
+function showStart(){GAME=null;$('#start').hidden=false;if(renderer.xr.isPresenting){startP.m.visible=true;startP.place=1}menuP.m.visible=false}
+function setGame(g){
+  GAME=g;COMBAT=g==='combat';startP.m.visible=false;overP.m.visible=false;$('#start').hidden=true;msg('');
+  combatGroup.visible=COMBAT;hud.visible=COMBAT;flash.visible=false;objGroup.visible=!COMBAT&&S.objects;
+  if(COMBAT)startCombat();else{FIG.forEach(f=>{f.alive=false});fA.fill(0);build()}
+  BTN=COMBAT?CBTN:PBTN;menuP.m.visible=false;menuP.hover=-1;menuP.draw();renderBar();$('#hintL').textContent=COMBAT?HINTS.combat:HINTS.particles;
+}
 
 /* ---------- wrist button: a spinning ring of particles on the left wrist ---------- */
 const RN=22,ring=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial(),RN+1);
@@ -562,8 +890,9 @@ function toggleMenu(){
 /* ---------- page controls ---------- */
 const bar=$('#bar');
 function renderBar(){bar.innerHTML=BTN.map((b,i)=>`<button type="button" data-i="${i}"><small>${b.l}</small><b>${b.v()}</b></button>`).join('')}
+$('#start').addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();setGame(b.dataset.g);tick()}});
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();press(+b.dataset.i);tick()}});
-const HINTS={particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.'};
+const HINTS={particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.',combat:'Drag to punch the fighters, double-click for a shockwave. Right-drag or two fingers to look around. Blocking with your palms works in VR.'};
 function setMode(m){
   MODE='particles';partGroup.visible=true;menuP.m.visible=false;menuP.hover=-1;
   BTN=PBTN;menuP.draw();renderBar();$('#hintL').textContent=HINTS.particles;yaw=0;camPlace();
@@ -595,8 +924,9 @@ $('#vr').addEventListener('click',async()=>{
   if(!navigator.xr){msg('No WebXR in this browser. Use the Meta Quest Browser on your Quest 3.');return}
   try{
     const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
-    await renderer.xr.setSession(ses);menuP.m.visible=false;
-    ses.addEventListener('end',()=>{menuP.m.visible=false;ring.visible=false;camPlace()});
+    await renderer.xr.setSession(ses);menuP.m.visible=false;if(!GAME){startP.m.visible=true;startP.place=1}
+    if(over){overP.m.visible=true;placePanel(overP,.7,0,-.15)}
+    ses.addEventListener('end',()=>{menuP.m.visible=startP.m.visible=overP.m.visible=false;ring.visible=false;camPlace()});
   }catch(e){msg('VR could not start ('+(e.message||e)+'). If this page is open inside the Claude viewer, the viewer may block VR: host the file yourself and open it in the Quest Browser.')}
 });
 
@@ -637,12 +967,14 @@ renderer.setAnimationLoop(()=>{
   const vr=renderer.xr.isPresenting;
   if(vr){
     updateHands(dt);wristButton(dt);pokePanels();
+    if(startP.place&&++startP.place>4){startP.place=0;placePanel(startP,.8,0,-.12)}
   }
   pusher.visible=false;
   if(MODE==='particles'){
     if(!vr&&pushOn){pusher.visible=true;pVel.subVectors(pPos,pPrev).divideScalar(dt);pPrev.copy(pPos);pusher.position.copy(pPos);
       addSeg(pPos.x,pPos.y,pPos.z,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075);
       addSeg(pPos.x-pVel.x*dt*.5,pPos.y-pVel.y*dt*.5,pPos.z-pVel.z*dt*.5,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075)}
+    nHandSeg=nSeg;if(COMBAT)combatUpdate(dt);
     updateBlasts(dt);step(dt);
     if(hitE>25)thump(Math.min(1,hitE/400));
     sync();
@@ -651,8 +983,8 @@ renderer.setAnimationLoop(()=>{
   fc++;ft+=dt;if(ft>1){fpsTxt=Math.round(fc/ft)+' fps';$('#fps').textContent=fpsTxt;fc=0;ft=0;if(vr&&menuP.m.visible&&menuP.hover<0)menuP.draw()}
 });
 
-build();setMode('particles');
-if(document.fonts)document.fonts.ready.then(()=>{menuP.draw()});
+build();setMode('particles');showStart();
+if(document.fonts)document.fonts.ready.then(()=>{menuP.draw();startP.draw();hudDirty=wallDirty=true;if(over)overP.draw()});
 }
 </script>
 </body>
