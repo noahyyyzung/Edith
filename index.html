@@ -157,12 +157,12 @@ function glowify(mat,floor){
 function glowAttr(mesh,arr){mesh.geometry=mesh.geometry.clone();const a=new THREE.InstancedBufferAttribute(arr,1);a.setUsage(THREE.DynamicDrawUsage);mesh.geometry.setAttribute('aGlow',a);return a}
 REACT.value=S.react===false?0:1;
 const ballM=glowify(new THREE.MeshPhongMaterial({color:0xffffff,specular:0x555555,shininess:70}),.2);
-let N=0,R=.022,P,V,C,G,PIN,gAttr,balls,MA,TS,MASK,cnt,idx,cellH,ci,CAP=0,colorDirty=false;
+let N=0,R=.022,P,V,C,G,PIN,NOSEG,gAttr,balls,MA,TS,MASK,cnt,idx,cellH,ci,CAP=0,colorDirty=false;
 const hsh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&MASK;
 function sync(){if(gAttr)gAttr.needsUpdate=true;for(let i=0,o=12;i<N*3;i+=3,o+=16){MA[o]=P[i];MA[o+1]=P[i+1];MA[o+2]=P[i+2]}balls.count=N;balls.instanceMatrix.needsUpdate=true;if(colorDirty){balls.instanceColor.needsUpdate=true;colorDirty=false}}
 function build(cap,n,r){
   N=n||COUNTS[S.count];R=r||SIZES[S.size].r;CAP=Math.max(N,cap||0);
-  P=new Float32Array(CAP*3);V=new Float32Array(CAP*3);C=new Float32Array(CAP*3);G=new Float32Array(CAP);PIN=new Uint8Array(CAP);
+  P=new Float32Array(CAP*3);V=new Float32Array(CAP*3);C=new Float32Array(CAP*3);G=new Float32Array(CAP);PIN=new Uint8Array(CAP);NOSEG=new Uint8Array(CAP);
   TS=1;while(TS<CAP*2)TS<<=1;MASK=TS-1;
   cnt=new Int32Array(TS+1);idx=new Int32Array(CAP);cellH=new Int32Array(CAP);ci=new Int32Array(CAP*3);
   if(typeof tkReset==='function'&&hands[0].tk)tkReset();
@@ -322,7 +322,8 @@ function step(dt){
       const vn=vx*nx+vy*ny+vz*nz;if(vn<0){const f=(1+e)*vn;vx-=f*nx;vy-=f*ny;vz-=f*nz}
     }
     if(nSeg&&px>BB[0]&&py>BB[1]&&pz>BB[2]&&px<BB[3]&&py<BB[4]&&pz<BB[5]){
-      for(let s=0;s<nSeg;s++){
+      const ns=NOSEG[i]?nHandSeg:nSeg;/* orbs being sucked into a fighter pass through its body */
+      for(let s=0;s<ns;s++){
         const o=s*13,ax=SEG[o],ay=SEG[o+1],az=SEG[o+2],abx=SEG[o+3]-ax,aby=SEG[o+4]-ay,abz=SEG[o+5]-az;
         const L2=abx*abx+aby*aby+abz*abz;
         let t=L2>1e-9?((px-ax)*abx+(py-ay)*aby+(pz-az)*abz)/L2:0;t=t<0?0:t>1?1:t;
@@ -735,7 +736,7 @@ function spawnFighter(){
   for(let tries=0;tries<20;tries++){const a=Math.random()*Math.PI*2,r=1.6+Math.random()*.7;f.pos.set(h.x+Math.cos(a)*r,0,h.z+Math.sin(a)*r);
     if(Math.abs(f.pos.x)<ROOM.x-.4&&Math.abs(f.pos.z)<ROOM.z-.4)break}
   f.pos.x=Math.max(-ROOM.x+.4,Math.min(ROOM.x-.4,f.pos.x));f.pos.z=Math.max(-ROOM.z+.4,Math.min(ROOM.z-.4,f.pos.z));
-  f.s=SCALE;f.alive=true;f.state='spawn';f.t=0;f.spawnT=0;f.hp=100;f.left=OPF;f.vel.set(0,0,0);f.cd=1.2+Math.random();f.stag=0;f.hurt=0;
+  f.s=SCALE;f.alive=true;f.state='spawn';f.t=0;f.spawnT=0;f.hp=FHP;f.left=OPF;f.inc=[];f.cand=[];f.lastHit=9;f.hAcc=0;f.cT=0;f.vel.set(0,0,0);f.cd=1.2+Math.random();f.stag=0;f.hurt=0;
   f.yaw=Math.atan2(h.x-f.pos.x,h.z-f.pos.z);f.hue=Math.random();f.ph=.93;f.tw=0;f.lean=0;
   f.HT[0].set(-.14,1.42,.22);f.HT[1].set(.14,1.42,.22);f.FT[0].set(-.14,.07,.12);f.FT[1].set(.14,.07,-.12);
   poseFighter(f,0);
@@ -831,8 +832,52 @@ function strikeCheck(f,part,dmg){
   health-=dmg;regenWait=3;flashT=1;hudDirty=true;tone(160,70,.25,.35);noiseHit(.5,'lowpass',500,.5);
   if(health<=0&&!over){health=0;gameOver()}
 }
+/* ---- healing: after 2 s without being hit, a fighter sucks nearby loose orbs into its wounds ---- */
+const FHP=200,HEAL_RATE=15,HEAL_R=1;
+function slotPos(f,i,FRM,out){const T=TPL[i],F=FRM[T.p],sa=T.a*f.s,sb=T.b*f.s;
+  if(F[4]===0)return out.set(F[0].x+fRt.x*sa+fF.x*sb,F[0].y+T.c*f.s,F[0].z+fRt.z*sa+fF.z*sb);
+  const u=T.u*F[4];return out.set(F[0].x+F[2].x*u+F[1].x*sa+F[3].x*sb,F[0].y+F[2].y*u+F[1].y*sa+F[3].y*sb,F[0].z+F[2].z*u+F[1].z*sa+F[3].z*sb)}
+function woundSlot(f){
+  /* an empty spot at the edge of a wound (next to an orb that is still there) */
+  const st=(Math.random()*OPF)|0;let any=-1;
+  for(let n=0;n<OPF;n++){const i=(st+n)%OPF,g=f.base+i;if(fA[g]||f.inc.some(it=>it.i===i))continue;if(any<0)any=i;
+    for(const q of TPL[i].nb)if(fA[f.base+q])return i}
+  return any;
+}
+function freeOrbGone(pi){
+  /* a loose orb was absorbed: room orbs reappear somewhere else, knocked-off orbs are removed */
+  if(pi<N0){const a=Math.random()*6.28;P[pi*3]=Math.cos(a)*(ROOM.x-.3);P[pi*3+1]=.5+Math.random()*2;P[pi*3+2]=Math.sin(a)*(ROOM.z-.3);V[pi*3]=V[pi*3+1]=V[pi*3+2]=0;return}
+  const last=N-1;
+  if(pi!==last){for(let k=0;k<3;k++){P[pi*3+k]=P[last*3+k];V[pi*3+k]=V[last*3+k];C[pi*3+k]=C[last*3+k]}G[pi]=G[last];NOSEG[pi]=NOSEG[last];NOSEG[last]=0;
+    for(const f of FIG)if(f.inc)for(const it of f.inc)if(it.p===last)it.p=pi;
+    for(const H of hands)if(H.tk){const k=H.tk.idx.indexOf(last);if(k>=0)H.tk.idx[k]=pi}}
+  N--;colorDirty=true;
+}
+function healFighter(f,dt,FRM){
+  f.lastHit+=dt;
+  const J0=f.J[0],R2=(HEAL_R*f.s)**2;
+  if(f.lastHit>=2&&f.left<OPF&&!over){
+    f.cT-=dt;if(f.cT<=0){f.cT=.25;f.cand.length=0;
+      for(let i=0;i<N&&f.cand.length<80;i++){const q=i*3,dx=P[q]-J0.x,dy=P[q+1]-(J0.y+.2*f.s),dz=P[q+2]-J0.z;if(dx*dx+dy*dy+dz*dz<R2)f.cand.push(i)}}
+    f.hAcc+=HEAL_RATE*dt;
+    while(f.hAcc>=1){f.hAcc-=1;let pi=-1;
+      while(f.cand.length){const c=f.cand.splice((Math.random()*f.cand.length)|0,1)[0];if(c<N&&!FIG.some(o=>o.inc&&o.inc.some(it=>it.p===c))){pi=c;break}}
+      if(pi<0)break;const slot=woundSlot(f);if(slot<0)break;f.inc.push({p:pi,i:slot,t:0});NOSEG[pi]=1}
+  }else f.hAcc=0;
+  /* incoming orbs fly to their hole and click in */
+  for(let k=f.inc.length-1;k>=0;k--){const it=f.inc[k],g=f.base+it.i,q=it.p*3;it.t+=dt;
+    if(fA[g]||it.p>=N||it.t>4){if(it.p<N)NOSEG[it.p]=0;f.inc.splice(k,1);continue}
+    slotPos(f,it.i,FRM,tv);const dx=tv.x-P[q],dy=tv.y-P[q+1],dz=tv.z-P[q+2],d=Math.hypot(dx,dy,dz);G[it.p]=1;
+    if(d<.2){const k=Math.min(1,dt*9+.05);P[q]+=dx*k;P[q+1]+=dy*k;P[q+2]+=dz*k}/* last stretch: pulled straight in */
+    if(d<.06){const o=g*3;fA[g]=1;fExp[g]=1;f.left++;f.hp=Math.min(FHP,f.hp+.7*K264*1.6);
+      fP[o]=P[q];fP[o+1]=P[q+1];fP[o+2]=P[q+2];fV[o]=V[q]*.2;fV[o+1]=V[q+1]*.2;fV[o+2]=V[q+2]*.2;fG[g]=1;
+      fcol.setHSL((f.hue+TPL[it.i].hy*.55)%1,1,.56);fCol[o]=fcol.r;fCol[o+1]=fcol.g;fCol[o+2]=fcol.b;
+      f.inc.splice(k,1);NOSEG[it.p]=0;freeOrbGone(it.p);if(Math.random()<.3)tone(700+Math.random()*300,1100,.05,.04);continue}
+    const sp=Math.min(2.6,d*5+.5)/d;V[q]=dx*sp;V[q+1]=dy*sp;V[q+2]=dz*sp;
+  }
+}
 function detach(f,i,vx,vy,vz,pts){
-  const g=f.base+i,o=g*3;if(!fA[g])return;fA[g]=0;f.left--;
+  const g=f.base+i,o=g*3;if(!fA[g])return;fA[g]=0;f.left--;f.lastHit=0;
   if(pts!==-1)spawnFree(fP[o],fP[o+1],fP[o+2],vx,vy,vz,fCol[o],fCol[o+1],fCol[o+2]);
   for(const q of TPL[i].nb)fExp[f.base+q]=1;/* uncover the orbs underneath */
   f.hp-=.7*K264;if(pts>0){score+=pts;hudDirty=true}
@@ -869,6 +914,7 @@ function combatUpdate(dt){
       const y=new THREE.Vector3().subVectors(B,A),len=y.length()||1e-4;y.divideScalar(len);
       const x=fRt.clone().addScaledVector(y,-fRt.dot(y));if(x.lengthSq()<1e-6)x.copy(fF);x.normalize();const z=new THREE.Vector3().crossVectors(x,y);FRM.push([A,x,y,z,len])}
     const forming=f.state==='spawn';
+    if(!forming)healFighter(f,dt,FRM);
     /* orbs follow their spot on the body with a soft spring, so the fighter wobbles like it's made of particles */
     for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;
       if(!fA[g])continue;
@@ -904,7 +950,7 @@ function combatUpdate(dt){
         else{fG[g]=1;for(const q of TPL[i].nb){const gq=f.base+q;if(fG[gq]<.7)fG[gq]=.7}
           const d=Math.sqrt(dd)||1e-4;fP[o]=cx+ex/d*rr;fP[o+1]=cy+ey/d*rr;fP[o+2]=cz+ez/d*rr;fV[o]+=wx*.5;fV[o+1]+=wy*.5;fV[o+2]+=wz*.5}
         break}}
-    if(hitPow>0){hitPow*=K264;f.hp-=hitPow*.9;f.stag+=hitPow;thump(Math.min(1,hitPow/15));if(f.stag>8&&f.state!=='stagger'){f.state='stagger';f.t=0;f.hitDone=true}}
+    if(hitPow>0){hitPow*=K264;f.hp-=hitPow*.9;f.lastHit=0;f.stag+=hitPow;thump(Math.min(1,hitPow/15));if(f.stag>8&&f.state!=='stagger'){f.state='stagger';f.t=0;f.hitDone=true}}
     /* shockwaves blast orbs off */
     for(const B of BLASTS){
       for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;const ex=fP[o]-B.ox,ey=fP[o+1]-B.oy,ez=fP[o+2]-B.oz,dd=ex*ex+ey*ey+ez*ez;
@@ -914,7 +960,7 @@ function combatUpdate(dt){
     /* magnet: a pinch rips orbs off nearby fighters */
     for(const A of ATT){for(let i=0;i<OPF;i++){const g=f.base+i,o=g*3;if(!fA[g])continue;const ex=A.x-fP[o],ey=A.y-fP[o+1],ez=A.z-fP[o+2],d=Math.hypot(ex,ey,ez);
       if(d<.5&&Math.random()<dt*2.4*(1-d/.5)){detach(f,i,ex/d*1.6,ey/d*1.6,ez/d*1.6,1)}}}
-    if(f.hp<=0||f.left<OPF*.38)defeat(f);
+    if(f.hp<=0||f.left<OPF*.15)defeat(f);
   }
   fMesh.count=vis;fGAttr.needsUpdate=true;fMesh.instanceMatrix.needsUpdate=true;fMesh.instanceColor.needsUpdate=true;
   /* fighters' bodies push the floating orbs around */
