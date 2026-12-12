@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PROTONS</title>
-<meta name="claude:search" content="PROTONS is a hand-tracking VR particle sandbox for Meta Quest 3. You punch, slap, pinch-pull and flick shockwaves through thousands of dark zero-gravity orbs that light up and glow when touched that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. Includes an Elements mode where you build real atoms from protons, neutrons and electrons against the clock for up to five stars, and a Combat mode where you fight waves of life-size people built solid from small rainbow orbs with punches, palm blocks, magnet pulls and shockwaves. A particle physics toy.">
+<meta name="claude:search" content="PROTONS is a hand-tracking VR and mixed reality particle sandbox with pinch pull, flick shockwaves and peace-sign telekinesis, for Meta Quest 3, with an option to play in your real room through passthrough. You punch, slap, pinch-pull and flick shockwaves through thousands of smooth, bright rainbow zero-gravity orbs that flash white-hot when touched that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. Includes Meteor Defense (you are the planet, smash orb meteors), a holographic box for Sandbox, an Elements mode where you build real atoms from protons, neutrons and electrons against the clock for up to five stars, and a Combat mode where you fight waves of life-size people built solid from small rainbow orbs with punches, palm blocks, magnet pulls and shockwaves. A particle physics toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,9 +31,9 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
 #lob button{pointer-events:auto;width:min(340px,100%);min-height:180px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
 #lob b{font-size:30px;line-height:1.05}#lob button:first-child b{color:#3dc8ff}#lob button:nth-child(2) b{color:#ffd23a}#lob button:last-child b{color:#ff6bdf}
 #lob span{color:#d8d2e6}#lob i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:150px 16px 90px;pointer-events:none}
-#start button{pointer-events:auto;width:min(300px,100%);min-height:170px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
-#start b{font-size:30px;line-height:1.05}#start button:first-child b{color:#3dc8ff}#start button:nth-child(2) b{color:#ff4d6a}#start button:last-child b{color:#5be26f}#start span{color:#d8d2e6}#start i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;align-content:center;gap:12px;flex-wrap:wrap;padding:150px 16px 90px;pointer-events:none;overflow-y:auto}
+#start button{pointer-events:auto;width:min(260px,100%);min-height:150px;border:0;border-radius:26px;background:#17131f;color:#fff;text-align:left;padding:24px;cursor:pointer;font:500 16px Rubik,sans-serif;display:flex;flex-direction:column;gap:8px}
+#start b{font-size:30px;line-height:1.05}#start button:first-child b{color:#3dc8ff}#start button:nth-child(2) b{color:#ff4d6a}#start button:nth-child(3) b{color:#ffa23a}#start button:last-child b{color:#5be26f}#start span{color:#d8d2e6}#start i{font-style:normal;font-weight:700;margin-top:auto;color:#ffd23a}
 #start button:focus-visible{outline:3px solid #00b7ff;outline-offset:2px}
 [hidden]{display:none!important}
 #bot{position:fixed;inset:auto 0 0 0;padding:10px 12px 14px;pointer-events:none}
@@ -57,6 +57,7 @@ h1 span:nth-child(8n+5){color:#00b7ff}h1 span:nth-child(8n+6){color:#3d5cff}h1 s
 <div id="start">
   <button type="button" data-g="sandbox"><b>Sandbox</b><span>Punch, slap, pinch and flick thousands of zero-gravity orbs.</span><i>Start</i></button>
   <button type="button" data-g="combat"><b>Combat</b><span>Fight people made of rainbow protons with your fists, magnet pull and shockwaves.</span><i>Start</i></button>
+  <button type="button" data-g="meteor"><b>Meteors</b><span>You are the planet. Punch, blast and throw orb meteors before they hit you.</span><i>Start</i></button>
   <button type="button" data-g="elements"><b>Elements</b><span>Build real atoms one orb at a time against the clock and earn up to five stars.</span><i>Start</i></button>
 </div>
 <div id="bot">
@@ -82,6 +83,7 @@ const SIZES=[{n:'Small',r:.016},{n:'Medium',r:.022},{n:'Large',r:.03}];
 const S={mode:0,shape:0,pal:0,count:1,size:1,objects:true,react:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('spectral')||'{}'))}catch(e){}
 try{Object.assign(S,JSON.parse(localStorage.getItem('protons')||'{}'))}catch(e){}
+const ROOMBG=new THREE.Color(0xf4f5f8);
 const save=()=>{try{localStorage.setItem('protons',JSON.stringify(S))}catch(e){}};
 
 /* shared scratch objects */
@@ -89,7 +91,7 @@ const UP=new THREE.Vector3(0,1,0),ZAX=new THREE.Vector3(0,0,1);
 const tv=new THREE.Vector3(),ts=new THREE.Vector3(),wo=new THREE.Vector3(),tq=new THREE.Quaternion(),tq2=new THREE.Quaternion(),tq3=new THREE.Quaternion(),tm=new THREE.Matrix4();
 
 /* ---------- renderer & room ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.xr.enabled=true;
@@ -97,7 +99,7 @@ renderer.xr.setReferenceSpaceType('local-floor');
 try{renderer.xr.setFoveation(1)}catch(e){}
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xf4f5f8);
+scene.background=ROOMBG;
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,320);
 const roomGroup=new THREE.Group();scene.add(roomGroup);
 roomGroup.add(new THREE.HemisphereLight(0xffffff,0xcfd4e0,.95));
@@ -147,24 +149,25 @@ function glowify(mat,floor){
   mat.onBeforeCompile=sh=>{sh.uniforms.uReact=REACT;
     sh.vertexShader='attribute float aGlow;\nvarying float vGlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;');
     sh.fragmentShader='varying float vGlow;\nuniform float uReact;\n'+sh.fragmentShader
-      .replace('#include <color_fragment>','#include <color_fragment>\nvec3 glowBase=diffuseColor.rgb;\ndiffuseColor.rgb*=mix(1.0,mix('+floor.toFixed(2)+',.85,vGlow),uReact);')
-      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=(glowBase*vGlow*vGlow*1.1+vec3(vGlow*vGlow*.12))*uReact;');
+      .replace('#include <color_fragment>','#include <color_fragment>\nvec3 glowBase=diffuseColor.rgb;')
+      .replace('#include <output_fragment>','float ndv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);\nvec3 flatC=glowBase*mix(.78,1.04,sqrt(ndv));\nfloat gl=vGlow*uReact;\noutgoingLight=mix(flatC,vec3(1.)+glowBase*.3,gl*gl*.55)+glowBase*gl*.25;\n#include <output_fragment>');
   };
-  mat.customProgramCacheKey=()=>'glow'+floor;return mat;
+  mat.customProgramCacheKey=()=>'flatglow'+floor;return mat;
 }
 function glowAttr(mesh,arr){mesh.geometry=mesh.geometry.clone();const a=new THREE.InstancedBufferAttribute(arr,1);a.setUsage(THREE.DynamicDrawUsage);mesh.geometry.setAttribute('aGlow',a);return a}
 REACT.value=S.react===false?0:1;
 const ballM=glowify(new THREE.MeshPhongMaterial({color:0xffffff,specular:0x555555,shininess:70}),.2);
-let N=0,R=.022,P,V,C,G,gAttr,balls,MA,TS,MASK,cnt,idx,cellH,ci,CAP=0,colorDirty=false;
+let N=0,R=.022,P,V,C,G,PIN,gAttr,balls,MA,TS,MASK,cnt,idx,cellH,ci,CAP=0,colorDirty=false;
 const hsh=(x,y,z)=>(Math.imul(x,92837111)^Math.imul(y,689287499)^Math.imul(z,283923481))&MASK;
 function sync(){if(gAttr)gAttr.needsUpdate=true;for(let i=0,o=12;i<N*3;i+=3,o+=16){MA[o]=P[i];MA[o+1]=P[i+1];MA[o+2]=P[i+2]}balls.count=N;balls.instanceMatrix.needsUpdate=true;if(colorDirty){balls.instanceColor.needsUpdate=true;colorDirty=false}}
 function build(cap,n,r){
   N=n||COUNTS[S.count];R=r||SIZES[S.size].r;CAP=Math.max(N,cap||0);
-  P=new Float32Array(CAP*3);V=new Float32Array(CAP*3);C=new Float32Array(CAP*3);G=new Float32Array(CAP);
+  P=new Float32Array(CAP*3);V=new Float32Array(CAP*3);C=new Float32Array(CAP*3);G=new Float32Array(CAP);PIN=new Uint8Array(CAP);
   TS=1;while(TS<CAP*2)TS<<=1;MASK=TS-1;
   cnt=new Int32Array(TS+1);idx=new Int32Array(CAP);cellH=new Int32Array(CAP);ci=new Int32Array(CAP*3);
+  if(typeof tkReset==='function'&&hands[0].tk)tkReset();
   if(balls){partGroup.remove(balls);balls.geometry.dispose();balls.dispose()}
-  balls=new THREE.InstancedMesh(CAP>6000?new THREE.IcosahedronGeometry(1,1):ballG,ballM,CAP);
+  balls=new THREE.InstancedMesh(CAP>9000?new THREE.IcosahedronGeometry(1,1):ballG,ballM,CAP);
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);balls.frustumCulled=false;
   MA=balls.instanceMatrix.array;
   for(let i=0;i<CAP;i++){const o=i*16;MA.fill(0,o,o+16);MA[o]=MA[o+5]=MA[o+10]=R;MA[o+15]=1}
@@ -234,9 +237,10 @@ function addSeg(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
 const ATT=[],BLASTS=[];
 let gatherT=0,hitE=0;
 function step(dt){
-  const m=COMBAT?CM:MODES[S.mode],damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
+  const m=COMBAT||METEOR?CM:MODES[S.mode],gdt=(m.g||0)*dt,damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
   for(let i=0;i<N*3;i+=3){
-    let vx=V[i]*damp,vy=V[i+1]*damp,vz=V[i+2]*damp;
+    if(PIN[i/3]){V[i]=V[i+1]=V[i+2]=0;continue}
+    let vx=V[i]*damp,vy=V[i+1]*damp-gdt,vz=V[i+2]*damp;
     const sp=vx*vx+vy*vy+vz*vz;if(sp>196){const f=14/Math.sqrt(sp);vx*=f;vy*=f;vz*=f}
     V[i]=vx;V[i+1]=vy;V[i+2]=vz;P[i]+=vx*dt;P[i+1]+=vy*dt;P[i+2]+=vz*dt;
   }
@@ -272,7 +276,8 @@ function step(dt){
     }
     P[i3]=px;P[i3+1]=py;P[i3+2]=pz;
   }
-  const objs=S.objects&&!COMBAT,gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
+  const BX=boxActive()?boxHalf():null,BC=S.box.c,bb=S.box.b,bsh=S.box.sh,bx0=BX?BC[0]-BX[0]+R:0,bx1=BX?BC[0]+BX[0]-R:0,by0=BX?BC[1]-BX[1]+R:0,by1=BX?BC[1]+BX[1]-R:0,bz0=BX?BC[2]-BX[2]+R:0,bz1=BX?BC[2]+BX[2]-R:0,brr=BX?BX[0]-R:0;
+  const objs=S.objects&&GAME==='sandbox',gx=CENTER.x,gy=CENTER.y,gz=CENTER.z,gath=gatherT>0,nA=ATT.length,nB=BLASTS.length;
   for(let i=0;i<N;i++){
     const i3=i*3;let px=P[i3],py=P[i3+1],pz=P[i3+2],vx=V[i3],vy=V[i3+1],vz=V[i3+2];
     if(gath){vx+=(gx-px)*4*dt;vy+=(gy-py)*4*dt;vz+=(gz-pz)*4*dt;const f=1-2.5*dt;vx*=f;vy*=f;vz*=f}
@@ -291,6 +296,14 @@ function step(dt){
     if(px<-ROOM.x+R){px=-ROOM.x+R;if(vx<0)vx=-vx*e}else if(px>ROOM.x-R){px=ROOM.x-R;if(vx>0)vx=-vx*e}
     if(py<R){py=R;if(vy<0)vy=-vy*e}else if(py>ROOM.y-R){py=ROOM.y-R;if(vy>0)vy=-vy*e}
     if(pz<-ROOM.z+R){pz=-ROOM.z+R;if(vz<0)vz=-vz*e}else if(pz>ROOM.z-R){pz=ROOM.z-R;if(vz>0)vz=-vz*e}
+    if(BX){/* the holographic box: orbs can't get out */
+      if(bsh===0){if(px<bx0){px=bx0;if(vx<0)vx=-vx*bb}else if(px>bx1){px=bx1;if(vx>0)vx=-vx*bb}
+        if(py<by0){py=by0;if(vy<0)vy=-vy*bb}else if(py>by1){py=by1;if(vy>0)vy=-vy*bb}
+        if(pz<bz0){pz=bz0;if(vz<0)vz=-vz*bb}else if(pz>bz1){pz=bz1;if(vz>0)vz=-vz*bb}}
+      else{const dx=px-BC[0],dy=bsh===1?py-BC[1]:0,dz=pz-BC[2],dd=dx*dx+dy*dy+dz*dz;
+        if(dd>brr*brr){const d=Math.sqrt(dd),nx=dx/d,ny=dy/d,nz=dz/d;px=BC[0]+nx*brr;if(bsh===1)py=BC[1]+ny*brr;pz=BC[2]+nz*brr;
+          const vn=vx*nx+vy*ny+vz*nz;if(vn>0){vx-=(1+bb)*vn*nx;vy-=(1+bb)*vn*ny;vz-=(1+bb)*vn*nz}}
+        if(bsh===2){if(py<by0){py=by0;if(vy<0)vy=-vy*bb}else if(py>by1){py=by1;if(vy>0)vy=-vy*bb}}}}
     if(objs)for(const o of OBJ){
       let nx,ny,nz,pen;
       if(o.t==='sph'){
@@ -418,12 +431,12 @@ function updateHands(dt){hueT+=dt*.08;
   const PM=true;
   for(const H of hands){
     H.ok=false;H.jm.visible=H.bm.visible=H.jg.visible=H.bg.visible=H.fist.visible=H.glow.visible=H.halo.visible=false;
-    if(!renderer.xr.isPresenting||!H.type){H.pinch=false;continue}
+    if(!renderer.xr.isPresenting||!H.type){H.pinch=false;handRelease(H);continue}
     if(H.type==='hand'){
       const js=H.hand.joints;let good=true;
       for(let k=0;k<25;k++){const j=js[J[k]];if(!j||!j.visible){good=false;break}
         H.jp[k*3]=j.position.x;H.jp[k*3+1]=j.position.y;H.jp[k*3+2]=j.position.z;H.jr[k]=j.jointRadius||.009}
-      if(!good){H.first=true;H.pinch=false;continue}
+      if(!good){H.first=true;H.pinch=false;handRelease(H);continue}
       if(H.first){H.pp.set(H.jp);H.jv.fill(0);H.av.set(0,0,0);H.first=false}else angVel(H,js.wrist.quaternion,dt);
       H.wq.copy(js.wrist.quaternion);H.wp.copy(js.wrist.position);
       for(let k=0;k<75;k++){H.jv[k]=H.jv[k]*.4+((H.jp[k]-H.pp[k])/dt)*.6;H.pp[k]=H.jp[k]}
@@ -441,7 +454,7 @@ function updateHands(dt){hueT+=dt*.08;
         const loaded=!ELEM&&gap<.035&&ix<1.35;
         if(ELEM){if(curl<1.05)H.pinch=false;else if(H.pinch?pd>.06:pd<.032)H.pinch=!H.pinch}
         else if(loaded||H.flickLoad||curl<1.3)H.pinch=false;else if(H.pinch?pd>.045:pd<.022)H.pinch=!H.pinch;
-        if(H.pinch){H.pinchP.set((jp[12]+jp[27])/2,(jp[13]+jp[28])/2,(jp[14]+jp[29])/2);pinchPull(H)}
+        if(H.pinch){H.pinchP.set((jp[12]+jp[27])/2,(jp[13]+jp[28])/2,(jp[14]+jp[29])/2);if(!handGrab(H))pinchPull(H)}else handRelease(H);
         H.cool-=dt;
         /* speed of the index tip against its own knuckle, so moving your whole hand doesn't count */
         const snap=Math.hypot(jv[27]-jv[18],jv[28]-jv[19],jv[29]-jv[20]);
@@ -487,7 +500,7 @@ function updateHands(dt){hueT+=dt*.08;
       if(PM){
         addSeg(g.x,g.y,g.z,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
         addSeg(g.x-v.x*dt*.5,g.y-v.y*dt*.5,g.z-v.z*dt*.5,g.x,g.y,g.z,v.x,v.y,v.z,v.x,v.y,v.z,.05);
-        if(H.trig){H.pinchP.copy(g);H.pinch=true;pinchPull(H)}else H.pinch=false;
+        if(H.trig){H.pinchP.copy(g);H.pinch=true;if(!handGrab(H))pinchPull(H)}else{H.pinch=false;handRelease(H)}
         H.cool-=dt;if(H.squeeze&&!H.sq0&&H.cool<=0&&!ELEM){H.cool=.18;blast(H)}H.sq0=H.squeeze;
       }
       H.fist.position.copy(g);H.fist.visible=true;
@@ -519,7 +532,7 @@ menuP.draw=function(){
   x.clearRect(0,0,1024,ch);rr(x,0,0,1024,ch,40);x.fillStyle='#17131f';x.fill();
   rainbowTitle(x,'PROTONS',30,62,54);
   x.font='500 23px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.textAlign='right';
-  x.fillText('Pinch: pull · Flick: shockwave'+' · '+fpsTxt,994,62);x.textAlign='left';
+  x.fillText('Pinch: pull · Flick: shockwave · Peace sign: telekinesis'+' · '+fpsTxt,994,62);x.textAlign='left';
   this.rects=BTN.map((b,i)=>{const X=24+(i%3)*(BW+14),Y=118+(i/3|0)*(BH+12);rr(x,X,Y,BW,BH,26);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
     x.fillStyle='#a9a2bb';x.font='500 27px Rubik,sans-serif';x.fillText(b.l,X+24,Y+42);
     x.fillStyle=ACC[i%ACC.length];x.font='700 44px Rubik,sans-serif';x.fillText(b.v(),X+24,Y+102);return{x:X,y:Y,w:BW,h:BH}});
@@ -565,8 +578,12 @@ const PBTN=[
   {l:'Blast',v:()=>'Explode',a:explode},
   {l:'Rebuild',v:()=>'Reset',a:()=>shape()},
   {l:'Game mode',v:()=>'Sandbox',a:()=>setGame('combat')}];
+const MBTN=[
+  {l:'Game mode',v:()=>'Meteors',a:()=>setGame('sandbox')},
+  {l:'Run',v:()=>'Restart',a:()=>startMeteor()},
+  {l:'Menu',v:()=>'Start screen',a:()=>showStart()}];
 const EBTN=[
-  {l:'Game mode',v:()=>'Elements',a:()=>setGame('sandbox')},
+  {l:'Game mode',v:()=>'Elements',a:()=>setGame('meteor')},
   {l:'Atom',v:()=>'Clear',a:()=>elClear()},
   {l:'Build',v:()=>'Finish',a:()=>elFinish(false)},
   {l:'Levels',v:()=>'Table',a:()=>elShowTable()},
@@ -663,7 +680,7 @@ wall.position.set(0,2.25,-ROOM.z+.01);combatGroup.add(wall);
 function drawWall(){
   const x=wallC.getContext('2d');x.clearRect(0,0,1024,400);
   rainbowTitle(x,'WAVE '+wave,60,170,200);
-  x.font='600 56px Rubik,sans-serif';x.fillStyle='#4a4458';x.textBaseline='middle';x.fillText('Defeated '+defeats,66,330);
+  x.font='600 56px Rubik,sans-serif';x.fillStyle='#4a4458';x.textBaseline='middle';x.fillText(GAME==='meteor'?'Best '+(BEST.meteor||0):'Defeated '+defeats,66,330);
   wallT.needsUpdate=true;wallDirty=false;
 }
 /* game over panel */
@@ -677,7 +694,7 @@ overP.draw=function(){
     x.fillStyle=b.c;x.font='700 64px Rubik,sans-serif';x.fillText(b.t,X+40,Y+100);return{x:X,y:Y,w,h}});
   this.t.needsUpdate=true;
 };
-overP.press=i=>{i?setGame('sandbox'):startCombat()};
+overP.press=i=>{i?setGame('sandbox'):restartArcade()};
 
 function startCombat(){
   score=0;health=100;regenWait=0;defeats=0;wave=1;spawnT=1.2;over=false;flashT=0;
@@ -1204,29 +1221,42 @@ function el2DUp(){if(el2D.o){elRelease(el2D.o);el2D.o=null}}
 
 /* ===================== WRIST MENU (tabbed, with an orb frame) ===================== */
 const MW=1000,MH=1200;let menuTab=0,menuLastDraw=0;
-const TABS=[{t:'Game',c:'#ffd23a',ic:'play'},{t:'Look',c:'#ff4f8a',ic:'eye'},{t:'Feel',c:'#ffa23a',ic:'spiral'},{t:'Room',c:'#3dd6c8',ic:'cube'},{t:'Sound',c:'#3dc8ff',ic:'speaker'}];
+const TABS=[{t:'Game',c:'#ffd23a',ic:'play'},{t:'Look',c:'#ff4f8a',ic:'eye'},{t:'Feel',c:'#ffa23a',ic:'spiral'},{t:'Room',c:'#3dd6c8',ic:'room'},{t:'Box',c:'#c48bff',ic:'cube'},{t:'Sound',c:'#3dc8ff',ic:'speaker'}];
 if(!S.vol)S.vol={m:1,f:1,u:1,mu:.25};
 const sandOnly=()=>GAME==='sandbox'||!GAME;
-const GAMES=['sandbox','combat','elements'],GAME_N=['Sandbox','Combat','Elements'];
+const GAMES=['sandbox','combat','elements','meteor'],GAME_N=['Sandbox','Combat','Elements','Meteors'];
 function menuRows(){
   const T=TABS[menuTab].t;
   if(T==='Game'){
     const acts=GAME==='combat'?[{t:'Restart fight',a:startCombat,c:'#ff4d6a'},{t:'Recalibrate',a:beginCombat,c:'#ffd23a'}]
+      :GAME==='meteor'?[{t:'Restart run',a:restartArcade,c:'#ff4d6a'}]
       :GAME==='elements'?[{t:'Periodic table',a:elShowTable,c:'#3dc8ff'},{t:'Restart element',a:()=>elStart(EL.lvl),c:'#ffa23a'}]:[];
     return[{type:'choice',l:'Game mode',opts:GAME_N,get:()=>Math.max(0,GAMES.indexOf(GAME)),set:i=>setGame(GAMES[i])},
       {type:'actions',items:acts.concat([{t:'Start screen',a:showStart,c:'#c48bff'}])},
-      {type:'note',t:GAME==='elements'?'Pinch to grab one orb. Drop it back in a tray to throw it away.':'Pinch: pull · Flick: shockwave'},
+      {type:'note',t:GAME==='elements'?'Pinch to grab one orb. Drop it back in a tray to throw it away.':'Pinch: pull · Flick: shockwave · Peace sign: telekinesis'},
       {type:'note',t:fpsTxt?'Running at '+fpsTxt:''}];
   }
-  if(T==='Look'){const rc={type:'choice',l:'Reactive glow',opts:['On','Off'],get:()=>S.react===false?1:0,set:i=>{S.react=!i;REACT.value=i?0:1}};
-    if(!sandOnly())return[rc,{type:'note',t:'Orbs stay dark until touched, then light up. Turn it off for plain bright orbs. Other look settings are for Sandbox mode.'}];
-    return[rc,{type:'choice',l:'Colors',opts:PALS,get:()=>S.pal,set:i=>{S.pal=i;colorize()}},
+  if(T==='Look'){const rc={type:'choice',l:'Touch flash',opts:['On','Off'],get:()=>S.react===false?1:0,set:i=>{S.react=!i;REACT.value=i?0:1}};
+    const rm={type:'choice',l:'Room',opts:['White room','Your room'],get:()=>S.pass?1:0,set:i=>{S.pass=!!i;applyRoom()}};
+    if(!sandOnly())return[rm,rc,{type:'note',t:'Your room shows your real room through the headset cameras. Other look settings are for Sandbox mode.'}];
+    return[rm,rc,{type:'choice',l:'Colors',opts:PALS,get:()=>S.pal,set:i=>{S.pal=i;colorize()}},
       {type:'choice',l:'Shape',opts:SHAPES,get:()=>S.shape,set:i=>{S.shape=i;shape()}},
       {type:'slider',l:'Orb size',steps:SIZES.length,get:()=>S.size/(SIZES.length-1),fmt:()=>SIZES[S.size].n,set:v=>{const k=Math.round(v*(SIZES.length-1));if(k!==S.size){S.size=k;build()}}}];}
   if(T==='Feel'){if(!sandOnly())return[{type:'note',t:'Feel settings are for Sandbox mode.'}];
     return[{type:'choice',l:'Physics',opts:MODES.map(m=>m.n),get:()=>S.mode,set:i=>{S.mode=i}},
       {type:'slider',l:'Particles',steps:COUNTS.length,get:()=>S.count/(COUNTS.length-1),fmt:()=>COUNTS[S.count].toLocaleString(),set:v=>{const k=Math.round(v*(COUNTS.length-1));if(k!==S.count){S.count=k;build()}}}];}
+  if(T==='Box'){
+    if(!sandOnly())return[{type:'note',t:'The holographic box is a Sandbox feature.'}];
+    const b=S.box;
+    return[{type:'choice',l:'Box',opts:['On','Off'],get:()=>b.on?0:1,set:i=>{b.on=!i;boxSync()}},
+      {type:'choice',l:'Shape',opts:BOX_SH,get:()=>b.sh,set:i=>{b.sh=i;if(i===1){const r=(b.h[0]+b.h[1]+b.h[2])/3;b.h=[r,r,r]}boxClamp();boxSync()}},
+      {type:'slider',l:'Size',get:()=>(boxHalf()[0]-.08)/1.1,fmt:()=>Math.round(boxHalf()[0]*200)+' cm',set:v=>{const s=.08+v*1.1,k=s/b.h[0];b.h=b.h.map(x=>x*k);boxClamp();boxSync()}},
+      {type:'slider',l:'Bounciness',get:()=>b.b,fmt:()=>Math.round(b.b*100)+'%',set:v=>{b.b=Math.round(v*100)/100}},
+      {type:'actions',items:[{t:'Reset to center',a:resetBox,c:'#3dc8ff'}]},
+      {type:'note',t:'Pinch a corner to resize it, pinch the pink handle on top to move it.'}];
+  }
   if(T==='Room'){
+    if(GAME==='meteor')return[{type:'actions',items:[{t:'Restart run',a:restartArcade,c:'#ff4d6a'}]}];
     if(GAME==='combat')return[{type:'actions',items:[{t:'Restart fight',a:startCombat,c:'#ff4d6a'}]},{type:'note',t:'Max 4 fighters at once.'}];
     if(GAME==='elements')return[{type:'actions',items:[{t:'Clear atom',a:elClear,c:'#ffa23a'},{t:'Finish now',a:()=>elFinish(false),c:'#5be26f'}]}];
     return[{type:'choice',l:'Objects',opts:['On','Off'],get:()=>S.objects?0:1,set:i=>{S.objects=!i;objGroup.visible=S.objects}},
@@ -1235,7 +1265,7 @@ function menuRows(){
   const vs=(l,k)=>({type:'slider',l,get:()=>S.vol[k],fmt:()=>Math.round(S.vol[k]*100)+'%',set:v=>{S.vol[k]=Math.round(v*100)/100;applyVol()}});
   return[vs('Main Volume','m'),vs('Effects','f'),vs('Menu','u'),vs('Music','mu')];
 }
-function bottomBtn(){return GAME==='combat'?{t:'Restart Fight',a:startCombat}:GAME==='elements'?{t:'Clear Atom',a:elClear}:{t:'Reset Particles',a:()=>shape()}}
+function bottomBtn(){return GAME==='meteor'?{t:'Restart Run',a:restartArcade}:GAME==='combat'?{t:'Restart Fight',a:startCombat}:GAME==='elements'?{t:'Clear Atom',a:elClear}:{t:'Reset Particles',a:()=>shape()}}
 /* dotted rainbow lettering, like the orbs themselves */
 const dotCache={};
 function dotTitle(x,txt,X,Y,h){
@@ -1252,6 +1282,7 @@ function drawIcon(x,k,cx,cy,col){
   if(k==='play'){x.moveTo(cx-18,cy-24);x.lineTo(cx+24,cy);x.lineTo(cx-18,cy+24);x.closePath();x.stroke()}
   else if(k==='eye'){x.moveTo(cx-34,cy);x.quadraticCurveTo(cx,cy-30,cx+34,cy);x.quadraticCurveTo(cx,cy+30,cx-34,cy);x.stroke();x.beginPath();x.arc(cx,cy,10,0,Math.PI*2);x.fill()}
   else if(k==='spiral'){for(let a=0;a<14;a+=.2){const r=2+a*2.2;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.stroke()}
+  else if(k==='room'){x.moveTo(cx-30,cy+28);x.lineTo(cx-30,cy-10);x.lineTo(cx,cy-32);x.lineTo(cx+30,cy-10);x.lineTo(cx+30,cy+28);x.closePath();x.moveTo(cx-9,cy+28);x.lineTo(cx-9,cy+6);x.lineTo(cx+9,cy+6);x.lineTo(cx+9,cy+28);x.stroke()}
   else if(k==='cube'){x.moveTo(cx,cy-30);x.lineTo(cx+28,cy-15);x.lineTo(cx+28,cy+16);x.lineTo(cx,cy+31);x.lineTo(cx-28,cy+16);x.lineTo(cx-28,cy-15);x.closePath();x.moveTo(cx-28,cy-15);x.lineTo(cx,cy);x.lineTo(cx+28,cy-15);x.moveTo(cx,cy);x.lineTo(cx,cy+31);x.stroke()}
   else{x.moveTo(cx-30,cy-10);x.lineTo(cx-16,cy-10);x.lineTo(cx,cy-26);x.lineTo(cx,cy+26);x.lineTo(cx-16,cy+10);x.lineTo(cx-30,cy+10);x.closePath();x.stroke();
     x.beginPath();x.arc(cx+6,cy,16,-.9,.9);x.stroke();x.beginPath();x.arc(cx+6,cy,30,-.9,.9);x.stroke()}
@@ -1265,10 +1296,10 @@ menuP.draw=function(){
   const x=this.x;x.clearRect(0,0,MW,MH);rr(x,0,0,MW,MH,46);x.fillStyle='#120f24';x.fill();
   const hits=[];this.hits=hits;
   /* tabs down the left */
-  TABS.forEach((tb,i)=>{const X=26,Y=30+i*186,w=200,h=168,sel=i===menuTab,hov=hits.length===this.hover;
+  TABS.forEach((tb,i)=>{const X=26,Y=30+i*158,w=200,h=145,sel=i===menuTab,hov=hits.length===this.hover;
     rr(x,X,Y,w,h,30);x.fillStyle=sel?'#2a2f6a':hov?'#2a2445':'#1d1a3a';x.fill();
     x.lineWidth=sel?7:4;x.strokeStyle=tb.c;if(sel){x.shadowColor=tb.c;x.shadowBlur=24}rr(x,X+3,Y+3,w-6,h-6,27);x.stroke();x.shadowBlur=0;
-    drawIcon(x,tb.ic,X+w/2,Y+62,'#fff');x.fillStyle='#fff';x.font='700 34px Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(tb.t,X+w/2,Y+128);x.textAlign='left';
+    drawIcon(x,tb.ic,X+w/2,Y+52,'#fff');x.fillStyle='#fff';x.font='700 34px Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(tb.t,X+w/2,Y+112);x.textAlign='left';
     if(sel){x.fillStyle=tb.c;rr(x,X+40,Y+h-18,w-80,8,4);x.fill()}
     hits.push({x:X,y:Y,w,h,fn:()=>{menuTab=i}})});
   /* content pane */
@@ -1328,30 +1359,282 @@ function menuFrame(dt){
   if(menuP.dirty&&performance.now()-menuLastDraw>70){menuP.dirty=false;menuP.draw();renderBar()}
 }
 
+/* ===================== ORB CLUSTERS (meteors, cars, people, tanks, jets, bullets) ===================== */
+let METEOR=false;
+const BEST=(()=>{try{return JSON.parse(localStorage.getItem('protonsBest')||'{}')}catch(e){return{}}})();
+function saveBest(k,v){if(v>(BEST[k]||0)){BEST[k]=v;try{localStorage.setItem('protonsBest',JSON.stringify(BEST))}catch(e){}}}
+const CL_CAP=7000,arcadeGroup=new THREE.Group();arcadeGroup.visible=false;scene.add(arcadeGroup);
+const clMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),glowify(new THREE.MeshPhongMaterial({color:0xffffff,specular:0x555555,shininess:60}),.28),CL_CAP);
+clMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CL_CAP*3),3);clMesh.frustumCulled=false;clMesh.count=0;
+const clG=new Float32Array(CL_CAP),clGAttr=glowAttr(clMesh,clG);arcadeGroup.add(clMesh);
+const CLS=[];/* every live cluster */
+const cw=new THREE.Vector3(),cq=new THREE.Quaternion(),cn=new THREE.Vector3();
+function makeCluster(kind,offs,cols,orbR,pos){
+  let r=0;for(let i=0;i<offs.length;i+=3)r=Math.max(r,Math.hypot(offs[i],offs[i+1],offs[i+2]));
+  const c={kind,tpl:new Float32Array(offs),col:new Float32Array(cols),n:offs.length/3,orbR,r:r+orbR,pos:pos.clone(),vel:new THREE.Vector3(),q:new THREE.Quaternion(),
+    spin:new THREE.Vector3(),spinR:0,alive:true,glow:.6,base:0,held:null,age:0,thrown:0,yaw:0};
+  CLS.push(c);return c;
+}
+function clOrb(c,i,out){return out.set(c.tpl[i*3],c.tpl[i*3+1],c.tpl[i*3+2]).applyQuaternion(c.q).add(c.pos)}
+function drawClusters(){
+  let n=0;const MA=clMesh.instanceMatrix.array,CA=clMesh.instanceColor.array;
+  for(const c of CLS){if(!c.alive)continue;const g=Math.max(c.glow,c.base);
+    for(let i=0;i<c.n&&n<CL_CAP;i++,n++){clOrb(c,i,cw);const m=n*16;MA.fill(0,m,m+16);MA[m]=MA[m+5]=MA[m+10]=c.orbR;MA[m+12]=cw.x;MA[m+13]=cw.y;MA[m+14]=cw.z;MA[m+15]=1;
+      CA[n*3]=c.col[i*3];CA[n*3+1]=c.col[i*3+1];CA[n*3+2]=c.col[i*3+2];clG[n]=g}}
+  clMesh.count=n;clMesh.instanceMatrix.needsUpdate=true;clMesh.instanceColor.needsUpdate=true;clGAttr.needsUpdate=true;
+}
+/* burst a cluster into loose orbs that fly off */
+function burstCluster(c,power,keep){
+  for(let i=0;i<c.n;i++){clOrb(c,i,cw);cn.subVectors(cw,c.pos);const l=cn.length()||1;const s=(power||1.2)*(.6+Math.random()*.8)/l;
+    if(keep!==undefined&&Math.random()>keep)continue;
+    spawnFree(cw.x,cw.y,cw.z,c.vel.x*.4+cn.x*s+(Math.random()-.5)*.4,c.vel.y*.4+cn.y*s+(Math.random()-.5)*.4,c.vel.z*.4+cn.z*s+(Math.random()-.5)*.4,c.col[i*3],c.col[i*3+1],c.col[i*3+2])}
+  c.alive=false;
+}
+/* closest hand bone touching a sphere: gives the hand speed there and the push direction */
+const segHitR={sp:0,w:new THREE.Vector3(),n:new THREE.Vector3()};
+function segSphere(p,r){
+  let best=null,bd=1e9;
+  for(let s=0;s<nHandSeg;s++){const o=s*13,ax=SEG[o],ay=SEG[o+1],az=SEG[o+2],abx=SEG[o+3]-ax,aby=SEG[o+4]-ay,abz=SEG[o+5]-az,L2=abx*abx+aby*aby+abz*abz;
+    let t=L2>1e-9?((p.x-ax)*abx+(p.y-ay)*aby+(p.z-az)*abz)/L2:0;t=t<0?0:t>1?1:t;
+    const ex=p.x-(ax+abx*t),ey=p.y-(ay+aby*t),ez=p.z-(az+abz*t),d=Math.hypot(ex,ey,ez),rr=r+SEG[o+12];
+    if(d<rr&&d<bd){bd=d;best=segHitR;const k=1/(d||1);segHitR.n.set(ex*k,ey*k,ez*k);
+      segHitR.w.set(SEG[o+6]+(SEG[o+9]-SEG[o+6])*t,SEG[o+7]+(SEG[o+10]-SEG[o+7])*t,SEG[o+8]+(SEG[o+11]-SEG[o+8])*t);segHitR.sp=segHitR.w.length();segHitR.pen=rr-d}}
+  return best;
+}
+function blastSphere(p,r){for(const B of BLASTS){const ex=p.x-B.ox,ey=p.y-B.oy,ez=p.z-B.oz,d=Math.hypot(ex,ey,ez);if(d>B.f+r||d<B.pf-r||d<1e-4)continue;
+  if((ex*B.nx+ey*B.ny+ez*B.nz)/d>.45)return B}return null}
+function fib(n,rad,rough){const o=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rr=Math.sqrt(1-y*y),a=i*2.39996,k=rad*(1+(Math.random()-.5)*rough);o.push(Math.cos(a)*rr*k,y*k,Math.sin(a)*rr*k)}return o}
+function hsl(h,s,l){fcol.setHSL(((h%1)+1)%1,s,l);return[fcol.r,fcol.g,fcol.b]}
+/* shared arcade HUD bits: flash, regen, game over */
+function arcadeHud(dt){
+  regenWait-=dt;if(!over&&regenWait<=0&&health<100){health=Math.min(100,health+2*dt);hudDirty=true}
+  if(flashT>0){flashT=Math.max(0,flashT-dt*2.2);flash.visible=true;flash.material.opacity=flashT*.45}else flash.visible=false;
+  if(hudDirty)drawHud();if(wallDirty)drawWall();
+}
+function hurt(d){if(over)return;health-=d;regenWait=4;flashT=1;hudDirty=true;tone(160,70,.25,.35);noiseHit(.5,'lowpass',500,.5);
+  if(health<=0){health=0;saveBest(GAME,score);wallDirty=true;gameOver()}}
+function restartArcade(){if(GAME==='meteor')startMeteor();else startCombat()}
+
+/* ===================== METEOR DEFENSE ===================== */
+/* you are the planet: orb meteors fly at you, big ones split into smaller ones */
+const MSIZE=[{r:.2,n:150,o:.027,dmg:22,pts:10},{r:.12,n:52,o:.024,dmg:12,pts:20},{r:.065,n:15,o:.021,dmg:6,pts:30}];
+const MET={t:0,spawnT:1};
+function makeMeteor(size,pos,vel,hue){
+  const M=MSIZE[size],offs=fib(M.n,M.r,.22),cols=[];if(size===2)offs.push(0,0,0);
+  for(let i=0;i<offs.length/3;i++)cols.push(...hsl(hue+(Math.random()-.5)*.06,.85,.42+Math.random()*.2));
+  const c=makeCluster('met',offs,cols,M.o,pos);c.size=size;c.hue=hue;c.vel.copy(vel);c.spin.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();c.spinR=(Math.random()+.3)*1.6/(size+1);
+  return c;
+}
+function startMeteor(){
+  score=0;health=100;regenWait=0;wave=1;over=false;flashT=0;MET.t=0;MET.spawnT=1.2;CLS.length=0;
+  build(4500,1,.02);N=0;N0=0;sync();overP.m.visible=false;hudDirty=wallDirty=true;msg('');
+}
+function spawnMeteor(){
+  const h=playerHead(),a=Math.random()*Math.PI*2,el=-.15+Math.random()*.95,d=2.7;
+  const p=new THREE.Vector3(h.x+Math.cos(a)*Math.cos(el)*d,h.y+Math.sin(el)*d,h.z+Math.sin(a)*Math.cos(el)*d);
+  p.x=Math.max(-2.75,Math.min(2.75,p.x));p.z=Math.max(-2.75,Math.min(2.75,p.z));p.y=Math.max(.35,Math.min(2.95,p.y));
+  const tgt=new THREE.Vector3(h.x+(Math.random()-.5)*.35,h.y-.1+(Math.random()-.5)*.3,h.z+(Math.random()-.5)*.35);
+  const sp=Math.min(1.35,.34+wave*.06+Math.random()*.2),r=Math.random(),size=wave<2?(r<.6?0:1):r<.45?0:r<.8?1:2;
+  const c=makeMeteor(size,p,tgt.sub(p).normalize().multiplyScalar(sp),Math.random());c.glow=1;
+}
+function breakMeteor(c,dir,power){
+  if(!c.alive)return;const M=MSIZE[c.size];score+=M.pts;hudDirty=true;thump(Math.min(1,.4+power*.2));tone(260+c.size*120,120,.18,.18,'triangle');
+  if(c.size<2){c.alive=false;
+    for(let k=0;k<3;k++){cn.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+      const v=c.vel.clone().multiplyScalar(.35).addScaledVector(cn,.45+power*.25);if(dir)v.addScaledVector(dir,Math.min(1.2,power*.35));
+      const ch=makeMeteor(c.size+1,c.pos.clone().addScaledVector(cn,MSIZE[c.size+1].r*.8),v,c.hue);ch.glow=1;ch.thrown=c.thrown>0?1:0;ch.safe=.35}}
+  else{score+=10;burstCluster(c,1.4+power*.3)}
+}
+function meteorPick(p){
+  let best=null,bd=1e9;for(const c of CLS){if(!c.alive||c.kind!=='met'||c.held)continue;const d=c.pos.distanceTo(p)-c.r;if(d<.06&&d<bd){bd=d;best=c}}
+  if(!best)return null;const c=best;c.held=true;c.glow=1;const prev=p.clone(),hv=new THREE.Vector3(),off=c.pos.clone().sub(p);
+  return{drag(q,H){c.pos.copy(q).add(off);off.multiplyScalar(.9);hv.lerp(tv.subVectors(q,prev).multiplyScalar(72),.5);prev.copy(q);c.vel.set(0,0,0)},
+    drop(){c.held=false;c.vel.copy(hv).multiplyScalar(1.5);c.thrown=3;tone(500,300,.1,.1)}};
+}
+function meteorUpdate(dt){
+  arcadeHud(dt);
+  if(!over){
+    MET.t+=dt;const w=1+Math.floor(MET.t/25);if(w!==wave){wave=w;wallDirty=true;tone(400,800,.3,.16,'triangle')}
+    MET.spawnT-=dt;const alive=CLS.filter(c=>c.alive).length;
+    if(MET.spawnT<=0&&alive<4+wave*1.5){spawnMeteor();MET.spawnT=Math.max(.75,3.8-wave*.28)*(.7+Math.random()*.6)}
+  }
+  const h=playerHead();
+  for(const c of CLS){if(!c.alive)continue;c.age+=dt;c.thrown=Math.max(0,c.thrown-dt);c.glow=Math.max(0,c.glow-dt*.8);
+    if(!c.held){c.pos.addScaledVector(c.vel,dt);tq.setFromAxisAngle(c.spin,c.spinR*dt);c.q.premultiply(tq);
+      /* bounce off the room so thrown meteors stay in play */
+      for(const [ax,lim] of [['x',ROOM.x],['z',ROOM.z]]){if(Math.abs(c.pos[ax])>lim-c.r){c.pos[ax]=Math.sign(c.pos[ax])*(lim-c.r);c.vel[ax]*=-.6}}
+      if(c.pos.y<c.r){c.pos.y=c.r;c.vel.y*=-.5}else if(c.pos.y>ROOM.y-c.r){c.pos.y=ROOM.y-c.r;c.vel.y*=-.5}
+      /* hands: fast hits break it, slow touches shove it */
+      c.safe=Math.max(0,(c.safe||0)-dt);const hit=c.safe>0?null:segSphere(c.pos,c.r);
+      if(hit){c.glow=1;if(hit.sp>.9){breakMeteor(c,hit.w.clone().normalize(),hit.sp);continue}
+        const vn=(c.vel.x-hit.w.x)*hit.n.x+(c.vel.y-hit.w.y)*hit.n.y+(c.vel.z-hit.w.z)*hit.n.z;if(vn<0)c.vel.addScaledVector(hit.n,-1.5*vn);c.pos.addScaledVector(hit.n,hit.pen)}
+      const B=c.safe>0?null:blastSphere(c.pos,c.r);if(B){breakMeteor(c,tv.set(B.nx,B.ny,B.nz).clone(),2.6);continue}
+      /* it reached you */
+      if(!over&&c.thrown<=0&&c.pos.distanceTo(h)<c.r+.16){hurt(MSIZE[c.size].dmg);burstCluster(c,.9);continue}
+      if(c.age>40)c.alive=false;
+    }
+  }
+  /* meteors crash into each other when one was thrown or hit hard */
+  for(let i=0;i<CLS.length;i++){const a=CLS[i];if(!a.alive)continue;
+    for(let j=i+1;j<CLS.length;j++){const b=CLS[j];if(!b.alive)continue;const d=a.pos.distanceTo(b.pos),rr=a.r+b.r;if(d>=rr||d<1e-4)continue;
+      cn.subVectors(b.pos,a.pos).divideScalar(d);const rv=tv.subVectors(a.vel,b.vel).dot(cn);
+      if((a.thrown>0||b.thrown>0)&&Math.abs(rv)>.5){const p=Math.abs(rv);breakMeteor(a,cn.clone().negate(),p);breakMeteor(b,cn.clone(),p);break}
+      const push=(rr-d)*.5;if(!a.held)a.pos.addScaledVector(cn,-push);if(!b.held)b.pos.addScaledVector(cn,push);
+      if(rv>0){if(!a.held)a.vel.addScaledVector(cn,-rv);if(!b.held)b.vel.addScaledVector(cn,rv)}}}
+  for(let i=CLS.length-1;i>=0;i--)if(!CLS[i].alive)CLS.splice(i,1);
+  drawClusters();
+}
+
+/* ===================== HOLOGRAPHIC BOX (sandbox) ===================== */
+if(!S.box)S.box={on:false,sh:0,c:[CENTER.x,CENTER.y,CENTER.z],h:[.45,.45,.45],b:.8};
+const BOX_SH=['Cube','Sphere','Cylinder'];
+const boxG=new THREE.Group();boxG.visible=false;scene.add(boxG);
+const boxFaceM=new THREE.MeshBasicMaterial({color:0x3dc8ff,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false});
+const boxLineM=new THREE.LineBasicMaterial({color:0x3dd8ff,transparent:true,opacity:.8});
+const boxShapes=[[new THREE.BoxGeometry(2,2,2),new THREE.BoxGeometry(2,2,2)],[new THREE.SphereGeometry(1,32,20),new THREE.IcosahedronGeometry(1,2)],[new THREE.CylinderGeometry(1,1,2,40,1,true),new THREE.CylinderGeometry(1,1,2,24,1)]]
+  .map(([f,e])=>{const g=new THREE.Group();g.add(new THREE.Mesh(f,boxFaceM),new THREE.LineSegments(new THREE.EdgesGeometry(e),boxLineM));boxG.add(g);return g});
+const boxHandles=[];
+for(let k=0;k<9;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(k<8?.013:.02,16,10),new THREE.MeshBasicMaterial({color:k<8?0x3dd8ff:0xff6bdf}));m.visible=false;scene.add(m);boxHandles.push(m)}
+const boxActive=()=>S.box.on&&GAME==='sandbox';
+function boxHalf(){const b=S.box,h=b.h;return b.sh===1?[h[0],h[0],h[0]]:b.sh===2?[h[0],h[1],h[0]]:h}
+function boxSync(){
+  const b=S.box,on=boxActive(),hh=boxHalf();boxG.visible=on;boxShapes.forEach((g,i)=>g.visible=i===b.sh);
+  boxG.position.set(...b.c);boxG.scale.set(...hh);
+  for(let k=0;k<9;k++){const m=boxHandles[k];m.visible=on;if(k<8)m.position.set(b.c[0]+(k&1?1:-1)*hh[0],b.c[1]+(k&2?1:-1)*hh[1],b.c[2]+(k&4?1:-1)*hh[2]);else m.position.set(b.c[0],b.c[1]+hh[1]+.05,b.c[2])}
+}
+function boxClamp(){const b=S.box;for(let a=0;a<3;a++)b.h[a]=Math.max(.08,Math.min(a===1?1.5:2.6,b.h[a]));const hh=boxHalf();
+  b.c[0]=Math.max(-ROOM.x+hh[0],Math.min(ROOM.x-hh[0],b.c[0]));b.c[1]=Math.max(hh[1],Math.min(ROOM.y-hh[1],b.c[1]));b.c[2]=Math.max(-ROOM.z+hh[2],Math.min(ROOM.z-hh[2],b.c[2]))}
+function boxPick(p){
+  let best=-1,bd=.055;boxHandles.forEach((m,k)=>{const d=m.position.distanceTo(p);if(d<bd){bd=d;best=k}});if(best<0)return null;
+  const b=S.box;tick();
+  return{drag(q){if(best===8){b.c[0]=q.x;b.c[1]=q.y-boxHalf()[1]-.05;b.c[2]=q.z}
+      else{const dx=Math.abs(q.x-b.c[0]),dy=Math.abs(q.y-b.c[1]),dz=Math.abs(q.z-b.c[2]);
+        if(b.sh===1){const r=(dx+dy+dz)/3;b.h=[r,r,r]}else if(b.sh===2){b.h[0]=b.h[2]=Math.max(dx,dz);b.h[1]=dy}else b.h=[dx,dy,dz]}
+      boxClamp();boxSync()},drop(){save();if(menuP.m.visible)menuP.draw()}};
+}
+function boxUpdate(){
+  if(!boxActive())return;
+  for(let k=0;k<9;k++){let near=false;for(const H of hands)if(H.ok&&H.pinchP&&boxHandles[k].position.distanceTo(H.type==='hand'?tv.set(H.jp[27],H.jp[28],H.jp[29]):H.gp)<.06)near=true;boxHandles[k].scale.setScalar(near?1.6:1)}
+}
+function resetBox(){S.box.c=[CENTER.x,CENTER.y,CENTER.z];S.box.h=[.45,.45,.45];boxClamp();boxSync();save()}
+/* a pinch grabs a box handle (sandbox) or a meteor (meteor mode) instead of pulling orbs */
+function handGrab(H){
+  const start=!H.gPin;H.gPin=true;
+  if(start){H.gObj=null;if(boxActive())H.gObj=boxPick(H.pinchP);else if(METEOR)H.gObj=meteorPick(H.pinchP)}
+  if(H.gObj){H.gObj.drag(H.pinchP,H);return true}return false;
+}
+function handRelease(H){if(H.gPin&&H.gObj&&H.gObj.drop)H.gObj.drop(H);H.gPin=false;H.gObj=null}
+
+/* ===================== PEACE SIGN: TELEKINESIS ===================== */
+/* index + middle finger out, ring + pinky curled: a beam grabs a clump of orbs (or a meteor) far away; move your hand to steer it, push out to send it farther, open your hand to throw */
+const tkGeo=new THREE.CylinderGeometry(1,1,1,10,1,true),tkDotGeo=new THREE.SphereGeometry(1,16,10);
+for(const H of hands){
+  H.tk={t:0,off:0,on:false,grabbed:false,idx:[],offs:[],met:null,D:1,hd0:0,age:0,o:new THREE.Vector3(),d:new THREE.Vector3(),a:new THREE.Vector3(),pa:new THREE.Vector3(),av:new THREE.Vector3(),scan:0};
+  H.tkBeam=new THREE.Mesh(tkGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false}));
+  H.tkDot=new THREE.Mesh(tkDotGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false}));
+  H.tkBeam.visible=H.tkDot.visible=false;scene.add(H.tkBeam,H.tkDot);
+}
+function jd(jp,a,b){return Math.hypot(jp[a*3]-jp[b*3],jp[a*3+1]-jp[b*3+1],jp[a*3+2]-jp[b*3+2])}
+function peaceSign(H){
+  const jp=H.jp,hl=jd(jp,11,0)||.09,e=k=>jd(jp,k,0)/hl;
+  return e(9)>1.6&&e(14)>1.6&&e(19)<1.4&&e(24)<1.4&&jd(jp,9,14)>.018;
+}
+const tkW=new THREE.Vector3(),tkT=new THREE.Vector3();
+function tkRay(o,d){
+  /* first thing along the beam: a meteor, a fighter orb or a loose orb */
+  let best=null,bt=3.6;
+  if(METEOR)for(const c of CLS){if(!c.alive||c.held)continue;tkW.subVectors(c.pos,o);const t=tkW.dot(d);if(t<.1||t>bt)continue;const p2=tkW.lengthSq()-t*t,rr=c.r+.06;if(p2<rr*rr){bt=t;best={t,met:c}}}
+  if(COMBAT)for(const f of FIG){if(!f.alive||f.state==='spawn')continue;for(let i=0;i<OPF;i+=3){const g=f.base+i,q=g*3;if(!fA[g])continue;
+    const wx=fP[q]-o.x,wy=fP[q+1]-o.y,wz=fP[q+2]-o.z,t=wx*d.x+wy*d.y+wz*d.z;if(t<.1||t>=bt)continue;const p2=wx*wx+wy*wy+wz*wz-t*t,rr=.05+t*.02;if(p2<rr*rr){bt=t;best={t,fig:f}}}}
+  for(let i=0;i<N;i++){const q=i*3,wx=P[q]-o.x,wy=P[q+1]-o.y,wz=P[q+2]-o.z,t=wx*d.x+wy*d.y+wz*d.z;if(t<.1||t>=bt)continue;
+    const p2=wx*wx+wy*wy+wz*wz-t*t,rr=.05+t*.02;if(p2<rr*rr){bt=t;best={t}}}
+  return best;
+}
+function tkCapture(T,pt,rad,cap){
+  const have=new Set(T.idx);
+  for(let i=0;i<N&&T.idx.length<cap;i++){if(have.has(i))continue;const q=i*3,dx=P[q]-pt.x,dy=P[q+1]-pt.y,dz=P[q+2]-pt.z;
+    if(dx*dx+dy*dy+dz*dz<rad*rad){T.idx.push(i);T.offs.push(dx,dy,dz)}}
+}
+function tkRip(pt,rad,chance){/* combat: pull orbs off any fighter near the clump */
+  for(const f of FIG){if(!f.alive||f.state==='spawn')continue;for(let i=0;i<OPF;i++){const g=f.base+i,q=g*3;if(!fA[g])continue;
+    const dx=fP[q]-pt.x,dy=fP[q+1]-pt.y,dz=fP[q+2]-pt.z;if(dx*dx+dy*dy+dz*dz<rad*rad&&Math.random()<chance)detach(f,i,-dx*3,-dy*3,-dz*3,1)}}
+}
+function tkHide(H){H.tkBeam.visible=H.tkDot.visible=false}
+function tkBeamDraw(H,from,to,hold){
+  tkT.subVectors(to,from);const len=tkT.length();if(len<1e-3){tkHide(H);return}
+  H.tkBeam.position.copy(from).addScaledVector(tkT,.5);H.tkBeam.quaternion.setFromUnitVectors(UP,tkT.normalize());
+  const r=hold?.0045:.0022;H.tkBeam.scale.set(r,len,r);H.tkBeam.material.color.setHex(hold?H.col:0xffffff);H.tkBeam.material.opacity=hold?.75:.35;
+  H.tkDot.position.copy(to);H.tkDot.scale.setScalar(hold?.03:.012);H.tkDot.material.color.setHex(hold?H.col:0xffffff);H.tkBeam.visible=H.tkDot.visible=true;
+}
+function tkRelease(H){
+  const T=H.tk,v=T.av;
+  if(T.met){T.met.held=false;T.met.vel.copy(v).multiplyScalar(1.5);T.met.thrown=3}
+  else for(const i of T.idx){if(i>=N)continue;const q=i*3;V[q]=V[q]*.3+v.x*1.6;V[q+1]=V[q+1]*.3+v.y*1.6;V[q+2]=V[q+2]*.3+v.z*1.6}
+  if(T.grabbed&&v.length()>1)thump(Math.min(1,v.length()/4));
+  T.on=T.grabbed=false;T.idx=[];T.offs=[];T.met=null;tkHide(H);
+}
+function tkReset(){for(const H of hands){if(H.tk.met)H.tk.met.held=false;H.tk.on=H.tk.grabbed=false;H.tk.idx=[];H.tk.offs=[];H.tk.met=null;tkHide(H)}}
+function tkUpdate(dt){
+  const h=playerHead();
+  for(const H of hands){const T=H.tk;
+    const want=!ELEM&&H.ok&&H.type==='hand'&&peaceSign(H);
+    if(want){T.t+=dt;T.off=0}else{T.off+=dt;if(T.off>.12)T.t=0}
+    const active=T.t>.1||(T.on&&T.off<=.12);
+    if(!active){if(T.on)tkRelease(H);else tkHide(H);continue}
+    const jp=H.jp;
+    T.o.set((jp[27]+jp[42])/2,(jp[28]+jp[43])/2,(jp[29]+jp[44])/2);
+    T.d.set(jp[27]-jp[18]+jp[42]-jp[33],jp[28]-jp[19]+jp[43]-jp[34],jp[29]-jp[20]+jp[44]-jp[35]).normalize();
+    if(!T.on){T.on=true;T.grabbed=false}
+    if(!T.grabbed){
+      const hit=tkRay(T.o,T.d);
+      if(!hit){tkBeamDraw(H,T.o,tkT.copy(T.o).addScaledVector(T.d,3.6).clone(),false);continue}
+      const pt=T.o.clone().addScaledVector(T.d,hit.t);T.D=hit.t;T.hd0=H.wp.distanceTo(h);T.age=0;T.grabbed=true;T.a.copy(pt);T.pa.copy(pt);T.av.set(0,0,0);
+      if(hit.met){T.met=hit.met;hit.met.held=true;hit.met.glow=1}
+      else{if(hit.fig)tkRip(pt,.16,1);tkCapture(T,pt,.17,600)}
+      tone(520,1040,.14,.12,'triangle');
+    }
+    /* steer: the clump sits where the beam points, and pushing your hand out sends it farther */
+    T.age+=dt;const hd=H.wp.distanceTo(h);const D=Math.max(.15,Math.min(3.6,T.D+(hd-T.hd0)*4.5));
+    T.a.copy(T.o).addScaledVector(T.d,D);
+    T.av.lerp(tkT.subVectors(T.a,T.pa).divideScalar(Math.max(dt,1e-3)),.35);T.pa.copy(T.a);
+    if(T.met){if(!T.met.alive){T.met=null;tkRelease(H);continue}T.met.pos.lerp(T.a,Math.min(1,dt*14));T.met.vel.set(0,0,0);T.met.glow=1}
+    else{
+      const squeeze=Math.max(.55,1-T.age*.4);
+      for(let k=0;k<T.idx.length;k++){const i=T.idx[k];if(i>=N)continue;const q=i*3;
+        const tx=T.a.x+T.offs[k*3]*squeeze-P[q],ty=T.a.y+T.offs[k*3+1]*squeeze-P[q+1],tz=T.a.z+T.offs[k*3+2]*squeeze-P[q+2];
+        V[q]=tx*12;V[q+1]=ty*12;V[q+2]=tz*12;G[i]=Math.max(G[i],.8)}
+      if(++T.scan%4===0){if(COMBAT)tkRip(T.a,.12,.5);if(T.idx.length<600)tkCapture(T,T.a,.12,600)}
+    }
+    tkBeamDraw(H,T.o,T.a,true);
+  }
+}
+
 /* start screen */
-const startP=makePanel(1024,600,.8);
+const startP=makePanel(1400,640,1.05);
 startP.draw=function(){
-  const x=this.x;x.clearRect(0,0,1024,600);rr(x,0,0,1024,600,44);x.fillStyle='#17131f';x.fill();
+  const x=this.x;x.clearRect(0,0,1400,640);rr(x,0,0,1400,640,44);x.fillStyle='#17131f';x.fill();
   rainbowTitle(x,'PROTONS',40,84,96);
   x.font='500 28px Rubik,sans-serif';x.fillStyle='#a9a2bb';x.fillText('Poke a game mode to start',44,156);
-  const cards=[{t:'Sandbox',d:['Punch, pinch','and flick orbs'],c:'#3dc8ff'},{t:'Combat',d:['Fight people','made of protons'],c:'#ff4d6a'},{t:'Elements',d:['Build atoms','for stars'],c:'#5be26f'}];
-  this.rects=cards.map((k,i)=>{const X=36+i*322,Y=196,w=306,h=324;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
-    x.fillStyle=k.c;x.font='700 48px Rubik,sans-serif';x.fillText(k.t,X+26,Y+70);
-    x.fillStyle='#d8d2e6';x.font='500 30px Rubik,sans-serif';k.d.forEach((l,j)=>x.fillText(l,X+26,Y+150+j*42));
-    x.fillStyle='#ffd23a';x.font='700 32px Rubik,sans-serif';x.fillText('Start',X+26,Y+282);return{x:X,y:Y,w,h}});
-  x.font='500 24px Rubik,sans-serif';x.fillStyle='#8f88a3';x.fillText('made by Noah Young.',44,570);
+  const cards=[{t:'Sandbox',d:['Punch, pinch','and flick orbs'],c:'#3dc8ff'},{t:'Combat',d:['Fight people','made of protons'],c:'#ff4d6a'},{t:'Elements',d:['Build atoms','for stars'],c:'#5be26f'},{t:'Meteors',d:['Smash meteors','before they hit'],c:'#ffa23a'}];
+  this.rects=cards.map((k,i)=>{const X=30+i*338,Y=196,w=322,h=340;rr(x,X,Y,w,h,34);x.fillStyle=i===this.hover?'#3a3150':'#262033';x.fill();
+    x.fillStyle=k.c;x.font='700 44px Rubik,sans-serif';x.fillText(k.t,X+24,Y+70);
+    x.fillStyle='#d8d2e6';x.font='500 28px Rubik,sans-serif';k.d.forEach((l,j)=>x.fillText(l,X+24,Y+150+j*40));
+    x.fillStyle='#ffd23a';x.font='700 32px Rubik,sans-serif';x.fillText('Start',X+24,Y+296);return{x:X,y:Y,w,h}});
+  x.font='500 24px Rubik,sans-serif';x.fillStyle='#8f88a3';x.fillText('made by Noah Young.',44,606);
   this.t.needsUpdate=true;
 };
-startP.press=i=>setGame(['sandbox','combat','elements'][i]);
-function showStart(){if(GAME==='elements')elExit();GAME=null;ELEM=false;$('#start').hidden=false;if(renderer.xr.isPresenting){startP.m.visible=true;startP.place=1}menuP.m.visible=false}
-function setGame(g){BLASTS.length=0;for(const r of RINGS){r.b=null;r.m.visible=false}
+startP.press=i=>setGame(['sandbox','combat','elements','meteor'][i]);
+function showStart(){if(GAME==='elements')elExit();GAME=null;ELEM=false;COMBAT=METEOR=false;hud.visible=combatGroup.visible=arcadeGroup.visible=flash.visible=false;overP.m.visible=false;boxSync();$('#start').hidden=false;if(renderer.xr.isPresenting){startP.m.visible=true;startP.place=1}menuP.m.visible=false}
+function setGame(g){tkReset();BLASTS.length=0;for(const r of RINGS){r.b=null;r.m.visible=false}
   if(GAME==='elements'&&g!=='elements')elExit();
-  GAME=g;COMBAT=g==='combat';ELEM=g==='elements';startP.m.visible=false;overP.m.visible=false;$('#start').hidden=true;msg('');
-  combatGroup.visible=COMBAT;hud.visible=COMBAT;flash.visible=false;objGroup.visible=!COMBAT&&!ELEM&&S.objects;
-  calibT=0;calibP.m.visible=false;
-  if(COMBAT)beginCombat();else{FIG.forEach(f=>{f.alive=false});fA.fill(0);fMesh.count=0;build()}
+  GAME=g;COMBAT=g==='combat';ELEM=g==='elements';METEOR=g==='meteor';const ARC=COMBAT||METEOR;
+  startP.m.visible=false;overP.m.visible=false;$('#start').hidden=true;msg('');
+  combatGroup.visible=ARC;hud.visible=ARC;arcadeGroup.visible=METEOR;flash.visible=false;objGroup.visible=g==='sandbox'&&S.objects;
+  calibT=0;calibP.m.visible=false;over=false;CLS.length=0;clMesh.count=0;
+  if(COMBAT)beginCombat();else{FIG.forEach(f=>{f.alive=false});fA.fill(0);fMesh.count=0;if(METEOR)startMeteor();else build()}
   if(ELEM)elEnter();
-  BTN=COMBAT?CBTN:ELEM?EBTN:PBTN;menuP.m.visible=false;menuP.hover=-1;menuP.draw();renderBar();$('#hintL').textContent=COMBAT?HINTS.combat:ELEM?HINTS.elements:HINTS.particles;
+  boxSync();if(!renderer.xr.isPresenting)camPlace();
+  BTN=COMBAT?CBTN:ELEM?EBTN:METEOR?MBTN:PBTN;menuP.m.visible=false;menuP.hover=-1;menuP.draw();renderBar();$('#hintL').textContent=HINTS[g]||HINTS.particles;
 }
 
 /* ---------- wrist button: a spinning ring of particles on the left wrist ---------- */
@@ -1394,7 +1677,10 @@ const bar=$('#bar');
 function renderBar(){bar.innerHTML=BTN.map((b,i)=>`<button type="button" data-i="${i}"><small>${b.l}</small><b>${b.v()}</b></button>`).join('')}
 $('#start').addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();setGame(b.dataset.g);tick()}});
 bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b){initAudio();press(+b.dataset.i);tick()}});
-const HINTS={particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.',elements:'Drag orbs out of the trays onto the atom. Drag one back to a tray to throw it away. Tap Finish when it matches.',combat:'Drag to punch the fighters, double-click for a shockwave. Right-drag or two fingers to look around. Blocking with your palms works in VR.'};
+const HINTS={particles:'Drag to smash the particles. Double-click for a blast. Scroll to push deeper. Right-drag or two fingers to look around.',meteor:'Drag to smash the meteors flying at you. Double-click for a shockwave. Right-drag or two fingers to look around.',elements:'Drag orbs out of the trays onto the atom. Drag one back to a tray to throw it away. Tap Finish when it matches.',combat:'Drag to punch the fighters, double-click for a shockwave. Right-drag or two fingers to look around. Blocking with your palms works in VR.'};
+let XR_AR=false;
+/* white room, or your real room through passthrough (only inside a mixed reality session) */
+function applyRoom(){const see=!!S.pass&&XR_AR&&renderer.xr.isPresenting;roomGroup.visible=!see;scene.background=see?null:ROOMBG;wall.material.opacity=see?.9:1}
 function setMode(m){
   MODE='particles';partGroup.visible=true;menuP.m.visible=false;menuP.hover=-1;
   BTN=PBTN;menuP.draw();renderBar();$('#hintL').textContent=HINTS.particles;yaw=0;camPlace();
@@ -1437,11 +1723,13 @@ $('#vr').addEventListener('click',async()=>{
   initAudio();
   if(!navigator.xr){msg('No WebXR in this browser. Use the Meta Quest Browser on your Quest 3.');return}
   try{
-    const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
-    await renderer.xr.setSession(ses);menuP.m.visible=false;if(!GAME){startP.m.visible=true;startP.place=1}
+    /* mixed reality session when the headset supports it, so Your room can show passthrough */
+    let ar=false;try{ar=await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+    const ses=await navigator.xr.requestSession(ar?'immersive-ar':'immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
+    XR_AR=ar;await renderer.xr.setSession(ses);applyRoom();menuP.m.visible=false;if(!GAME){startP.m.visible=true;startP.place=1}
     if(over){overP.m.visible=true;placePanel(overP,.7,0,-.15)}
     if(ELEM)setTimeout(()=>{if(!ELEM)return;if(EL.state==='play')elStart(EL.lvl);else elShowTable()},300);
-    ses.addEventListener('end',()=>{menuP.m.visible=startP.m.visible=overP.m.visible=calibP.m.visible=false;if(calibT>0){calibT=0;startCombat()}ring.visible=false;camPlace();if(ELEM){if(EL.state==='play')elStart(EL.lvl);else elShowTable()}});
+    ses.addEventListener('end',()=>{XR_AR=false;applyRoom();menuP.m.visible=startP.m.visible=overP.m.visible=calibP.m.visible=false;if(calibT>0){calibT=0;startCombat()}ring.visible=false;camPlace();if(ELEM){if(EL.state==='play')elStart(EL.lvl);else elShowTable()}});
   }catch(e){msg('VR could not start ('+(e.message||e)+'). If this page is open inside the Claude viewer, the viewer may block VR: host the file yourself and open it in the Quest Browser.')}
 });
 
@@ -1482,7 +1770,7 @@ renderer.setAnimationLoop(()=>{
   nSeg=0;ATT.length=0;BB[0]=BB[1]=BB[2]=1e9;BB[3]=BB[4]=BB[5]=-1e9;hitE=0;
   const vr=renderer.xr.isPresenting;
   if(vr){
-    updateHands(dt);wristButton(dt);pokePanels();menuFrame(dt);
+    updateHands(dt);wristButton(dt);pokePanels();menuFrame(dt);boxUpdate();
     if(startP.place&&++startP.place>4){startP.place=0;placePanel(startP,.8,0,-.12)}
   }
   pusher.visible=false;
@@ -1491,8 +1779,8 @@ renderer.setAnimationLoop(()=>{
     if(!vr&&pushOn){pusher.visible=true;pVel.subVectors(pPos,pPrev).divideScalar(dt);pPrev.copy(pPos);pusher.position.copy(pPos);
       addSeg(pPos.x,pPos.y,pPos.z,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075);
       addSeg(pPos.x-pVel.x*dt*.5,pPos.y-pVel.y*dt*.5,pPos.z-pVel.z*dt*.5,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075)}
-    nHandSeg=nSeg;if(COMBAT)combatUpdate(dt);
-    updateBlasts(dt);step(dt);
+    nHandSeg=nSeg;if(COMBAT)combatUpdate(dt);if(METEOR)meteorUpdate(dt);
+    tkUpdate(dt);updateBlasts(dt);step(dt);
     if(hitE>25)thump(Math.min(1,hitE/400));
     sync();
   }
@@ -1500,7 +1788,7 @@ renderer.setAnimationLoop(()=>{
   fc++;ft+=dt;if(ft>1){fpsTxt=Math.round(fc/ft)+' fps';$('#fps').textContent=fpsTxt;fc=0;ft=0;if(vr&&menuP.m.visible&&menuP.hover<0)menuP.draw()}
 });
 
-build();setMode('particles');showStart();
+build();setMode('particles');showStart();boxSync();applyRoom();
 if(document.fonts)document.fonts.ready.then(()=>{for(const k in dotCache)delete dotCache[k];menuP.draw();startP.draw();refP.draw();tableP.draw();trays.forEach(t=>t.lab.redraw());hudDirty=wallDirty=true;if(over)overP.draw()});
 }
 </script>
