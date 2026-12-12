@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PROTONS</title>
-<meta name="claude:search" content="PROTONS is a hand-tracking VR and mixed reality particle sandbox with pinch pull, flick shockwaves and peace-sign telekinesis, for Meta Quest 3, with an option to play in your real room through passthrough. You punch, slap, pinch-pull and flick shockwaves through thousands of smooth, bright rainbow zero-gravity orbs that flash white-hot when touched that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. Includes Meteor Defense (you are the planet, smash orb meteors), a holographic box for Sandbox, an Elements mode where you build real atoms from protons, neutrons and electrons against the clock for up to five stars, and a Combat mode where you fight waves of life-size people built solid from small rainbow orbs with punches, palm blocks, magnet pulls and shockwaves. A particle physics toy.">
+<meta name="claude:search" content="PROTONS is a hand-tracking VR and mixed reality particle sandbox with pinch pull, flick shockwaves, peace-sign telekinesis, clap-to-freeze, slow motion and a pouring liquid mode, for Meta Quest 3, with an option to play in your real room through passthrough. You punch, slap, pinch-pull and flick shockwaves through thousands of smooth, bright rainbow zero-gravity orbs that flash white-hot when touched that bounce around a bright white room, with clay, float, hyper-bouncy and sculpt modes, shapes and color palettes. It also runs in a normal browser, where you drag to smash the particles. Includes Meteor Defense (you are the planet, smash orb meteors), a holographic box for Sandbox, an Elements mode where you build real atoms from protons, neutrons and electrons against the clock for up to five stars, and a Combat mode where you fight waves of life-size people built solid from small rainbow orbs with punches, palm blocks, magnet pulls and shockwaves. A particle physics toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -75,12 +75,14 @@ const MODES=[
   {n:'Mold',damp:1.5,coh:5,e:.45,pe:.15},
   {n:'Float',damp:.12,coh:1.2,e:.85,pe:.45},
   {n:'Hyper',damp:0,coh:0,e:1,pe:.9},
-  {n:'Sculpt',damp:14,coh:0,e:.2,pe:0}];
+  {n:'Sculpt',damp:14,coh:0,e:.2,pe:0},
+  {n:'Liquid',damp:.25,coh:3.5,e:.04,pe:0,g:9.8,liq:6}];/* sticky, syrupy orbs that pour with gravity */
+const FRZ={n:'Frozen',damp:30,coh:0,e:.2,pe:0};let FROZEN=false;
 const SHAPES=['Ball','Cube','Ring','Tower','Wall'];
 const PALS=['Rainbow','Neon','Sunset','Ocean','Candy'];
 const COUNTS=[2500,5000,8000,12000];
 const SIZES=[{n:'Small',r:.016},{n:'Medium',r:.022},{n:'Large',r:.03}];
-const S={mode:0,shape:0,pal:0,count:1,size:1,objects:true,react:true};
+const S={mode:0,shape:0,pal:0,count:1,size:1,objects:true,react:true,speed:1};
 try{Object.assign(S,JSON.parse(localStorage.getItem('spectral')||'{}'))}catch(e){}
 try{Object.assign(S,JSON.parse(localStorage.getItem('protons')||'{}'))}catch(e){}
 const ROOMBG=new THREE.Color(0xf4f5f8);
@@ -237,7 +239,7 @@ function addSeg(ax,ay,az,bx,by,bz,vax,vay,vaz,vbx,vby,vbz,r){
 const ATT=[],BLASTS=[];
 let gatherT=0,hitE=0;
 function step(dt){
-  const m=COMBAT||METEOR?CM:MODES[S.mode],gdt=(m.g||0)*dt,damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
+  const m=COMBAT||METEOR?CM:FROZEN&&GAME==='sandbox'?FRZ:MODES[S.mode]||MODES[0],liq=m.liq||0,gdt=(m.g||0)*dt,damp=Math.exp(-m.damp*dt),d2=R*2,cs=d2*1.3,inv=1/cs,cohR=cs*cs,e=m.e,pe=m.pe,coh=m.coh;
   for(let i=0;i<N*3;i+=3){
     if(PIN[i/3]){V[i]=V[i+1]=V[i+2]=0;continue}
     let vx=V[i]*damp,vy=V[i+1]*damp-gdt,vz=V[i+2]*damp;
@@ -254,7 +256,7 @@ function step(dt){
   for(let i=0;i<N;i++){
     const i3=i*3,ix=ci[i3],iy=ci[i3+1],iz=ci[i3+2];
     let px=P[i3],py=P[i3+1],pz=P[i3+2];
-    const slow=coh>0&&(V[i3]*V[i3]+V[i3+1]*V[i3+1]+V[i3+2]*V[i3+2])<2.2;
+    const slow=coh>0&&(liq||(V[i3]*V[i3]+V[i3+1]*V[i3+1]+V[i3+2]*V[i3+2])<2.2);
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
       const h=hsh(ix+dx,iy+dy,iz+dz),end=cnt[h+1];
       for(let k=cnt[h];k<end;k++){
@@ -272,6 +274,9 @@ function step(dt){
           const f=coh*dt*(1-(d-d2)/(cs-d2));
           V[i3]+=nx*f;V[i3+1]+=ny*f;V[i3+2]+=nz*f;V[j3]-=nx*f;V[j3+1]-=ny*f;V[j3+2]-=nz*f;
         }
+        if(liq){/* viscosity: neighbours drift toward the same speed, so the liquid flows together */
+          const w=Math.min(.45,liq*dt*(1-d/cs)),ux=(V[j3]-V[i3])*w,uy=(V[j3+1]-V[i3+1])*w,uz=(V[j3+2]-V[i3+2])*w;
+          V[i3]+=ux;V[i3+1]+=uy;V[i3+2]+=uz;V[j3]-=ux;V[j3+1]-=uy;V[j3+2]-=uz}
       }
     }
     P[i3]=px;P[i3+1]=py;P[i3+2]=pz;
@@ -573,6 +578,7 @@ const PBTN=[
   {l:'Colors',v:()=>PALS[S.pal],a:()=>{S.pal=(S.pal+1)%PALS.length;colorize()}},
   {l:'Particles',v:()=>COUNTS[S.count].toLocaleString(),a:()=>{S.count=(S.count+1)%COUNTS.length;build()}},
   {l:'Size',v:()=>SIZES[S.size].n,a:()=>{S.size=(S.size+1)%SIZES.length;build()}},
+  {l:'Freeze',v:()=>FROZEN?'Frozen':'Off',a:()=>toggleFreeze()},
   {l:'Objects',v:()=>S.objects?'On':'Off',a:()=>{S.objects=!S.objects;objGroup.visible=S.objects}},
   {l:'Glow',v:()=>S.react===false?'Off':'Reactive',a:()=>{S.react=S.react===false;REACT.value=S.react?1:0}},
   {l:'Pull in',v:()=>'Gather',a:()=>{gatherT=1.6}},
@@ -1290,6 +1296,7 @@ function menuRows(){
       {type:'slider',l:'Orb size',steps:SIZES.length,get:()=>S.size/(SIZES.length-1),fmt:()=>SIZES[S.size].n,set:v=>{const k=Math.round(v*(SIZES.length-1));if(k!==S.size){S.size=k;build()}}}];}
   if(T==='Feel'){if(!sandOnly())return[{type:'note',t:'Feel settings are for Sandbox mode.'}];
     return[{type:'choice',l:'Physics',opts:MODES.map(m=>m.n),get:()=>S.mode,set:i=>{S.mode=i}},
+      {type:'slider',l:'Time speed',get:()=>((S.speed||1)-.1)/.9,fmt:()=>Math.round((S.speed||1)*100)+'%',set:v=>{S.speed=Math.round((.1+v*.9)*20)/20}},
       {type:'slider',l:'Particles',steps:COUNTS.length,get:()=>S.count/(COUNTS.length-1),fmt:()=>COUNTS[S.count].toLocaleString(),set:v=>{const k=Math.round(v*(COUNTS.length-1));if(k!==S.count){S.count=k;build()}}}];}
   if(T==='Box'){
     if(!sandOnly())return[{type:'note',t:'The holographic box is a Sandbox feature.'}];
@@ -1306,7 +1313,8 @@ function menuRows(){
     if(GAME==='combat')return[{type:'actions',items:[{t:'Restart fight',a:startCombat,c:'#ff4d6a'}]},{type:'note',t:'Max 4 fighters at once.'}];
     if(GAME==='elements')return[{type:'actions',items:[{t:'Clear atom',a:elClear,c:'#ffa23a'},{t:'Finish now',a:()=>elFinish(false),c:'#5be26f'}]}];
     return[{type:'choice',l:'Objects',opts:['On','Off'],get:()=>S.objects?0:1,set:i=>{S.objects=!i;objGroup.visible=S.objects}},
-      {type:'actions',items:[{t:'Gather',a:()=>{gatherT=1.6},c:'#5be26f'},{t:'Explode',a:explode,c:'#ff4d6a'}]}];
+      {type:'actions',items:[{t:'Gather',a:()=>{gatherT=1.6},c:'#5be26f'},{t:'Explode',a:explode,c:'#ff4d6a'},{t:FROZEN?'Unfreeze':'Freeze',a:toggleFreeze,c:'#9fe8ff'}]},
+      {type:'note',t:'Clap your hands to freeze every orb in midair. Clap again to let go.'}];
   }
   const vs=(l,k)=>({type:'slider',l,get:()=>S.vol[k],fmt:()=>Math.round(S.vol[k]*100)+'%',set:v=>{S.vol[k]=Math.round(v*100)/100;applyVol()}});
   return[vs('Main Volume','m'),vs('Effects','f'),vs('Menu','u'),vs('Music','mu')];
@@ -1655,6 +1663,23 @@ function tkUpdate(dt){
   }
 }
 
+/* ===================== CLAP TO FREEZE (sandbox) ===================== */
+const clap={prev:-1,lock:false,cl:0};
+function toggleFreeze(){
+  if(GAME!=='sandbox')return;FROZEN=!FROZEN;
+  for(let i=0;i<N;i++)G[i]=Math.max(G[i],.7);/* white pulse through every orb */
+  if(FROZEN){tone(1400,500,.35,.16,'triangle');noiseHit(.25,'highpass',3000,.4)}else{tone(400,1300,.3,.16,'triangle');thump(.4)}
+  if(menuP.m.visible)menuP.draw();renderBar();
+}
+function clapCheck(dt){
+  const L=hands[0],Rh=hands[1];
+  if(GAME!=='sandbox'||!L.ok||!Rh.ok||L.type!=='hand'||Rh.type!=='hand'){clap.prev=-1;return}
+  const a=L.jp,b=Rh.jp,d=Math.hypot(a[30]-b[30],a[31]-b[31],a[32]-b[32]);/* palm centers */
+  if(clap.prev>0){const sp=(clap.prev-d)/Math.max(dt,1e-3);clap.cl=Math.max(sp,clap.cl*Math.exp(-dt*8))}
+  clap.prev=d;
+  if(clap.lock){if(d>.16)clap.lock=false;return}
+  if(d<.075&&clap.cl>.7){clap.lock=true;clap.cl=0;toggleFreeze()}
+}
 /* start screen */
 const startP=makePanel(1400,640,1.05);
 startP.draw=function(){
@@ -1671,7 +1696,7 @@ startP.draw=function(){
 };
 startP.press=i=>setGame(['sandbox','combat','elements','meteor'][i]);
 function showStart(){if(GAME==='elements')elExit();GAME=null;ELEM=false;COMBAT=METEOR=false;hud.visible=combatGroup.visible=arcadeGroup.visible=flash.visible=false;overP.m.visible=false;boxSync();$('#start').hidden=false;if(renderer.xr.isPresenting){startP.m.visible=true;startP.place=1}menuP.m.visible=false}
-function setGame(g){tkReset();BLASTS.length=0;for(const r of RINGS){r.b=null;r.m.visible=false}
+function setGame(g){tkReset();FROZEN=false;BLASTS.length=0;for(const r of RINGS){r.b=null;r.m.visible=false}
   if(GAME==='elements'&&g!=='elements')elExit();
   GAME=g;COMBAT=g==='combat';ELEM=g==='elements';METEOR=g==='meteor';const ARC=COMBAT||METEOR;
   startP.m.visible=false;overP.m.visible=false;$('#start').hidden=true;msg('');
@@ -1816,7 +1841,7 @@ renderer.setAnimationLoop(()=>{
   nSeg=0;ATT.length=0;BB[0]=BB[1]=BB[2]=1e9;BB[3]=BB[4]=BB[5]=-1e9;hitE=0;
   const vr=renderer.xr.isPresenting;
   if(vr){
-    updateHands(dt);wristButton(dt);pokePanels();menuFrame(dt);boxUpdate();
+    updateHands(dt);wristButton(dt);pokePanels();menuFrame(dt);boxUpdate();clapCheck(dt);
     if(startP.place&&++startP.place>4){startP.place=0;placePanel(startP,.8,0,-.12)}
   }
   pusher.visible=false;
@@ -1826,7 +1851,8 @@ renderer.setAnimationLoop(()=>{
       addSeg(pPos.x,pPos.y,pPos.z,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075);
       addSeg(pPos.x-pVel.x*dt*.5,pPos.y-pVel.y*dt*.5,pPos.z-pVel.z*dt*.5,pPos.x,pPos.y,pPos.z,pVel.x,pVel.y,pVel.z,pVel.x,pVel.y,pVel.z,.075)}
     nHandSeg=nSeg;if(COMBAT)combatUpdate(dt);if(METEOR)meteorUpdate(dt);
-    tkUpdate(dt);updateBlasts(dt);step(dt);
+    const sdt=GAME==='sandbox'||!GAME?dt*(S.speed||1):dt;
+    tkUpdate(dt);updateBlasts(sdt);step(sdt);
     if(hitE>25)thump(Math.min(1,hitE/400));
     sync();
   }
